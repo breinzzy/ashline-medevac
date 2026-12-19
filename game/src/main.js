@@ -177,7 +177,8 @@ function handleKey(k) {
   if (k === 'enter' || k === ' ') {
     if (!document.getElementById('ov').classList.contains('hide')) { startFlying(); return; }
     if (G.mode === 'debrief') {
-      if (G.finished) { resetCampaign(); G.mode = 'fly'; }
+      if (G.finished) { const shot = params.get('shot');
+resetCampaign(); G.mode = 'fly'; }
       else { G.mode = 'refit'; G.refitOptions = refitChoices(G.sortieIdx, G.ownedRefits); }
       return;
     }
@@ -413,7 +414,7 @@ function render() {
   plane.rotateZ(G.roll);
   plane.userData.prop.rotation.z += 0.25 + G.throttle * 1.6;
   plane.userData.beacon.material.color.setHex(Math.floor(performance.now() / 500) % 2 ? 0xff3b30 : 0x551111);
-  const searchOn = has('lamp') || s.ash > 0.45;
+  const searchOn = s.ash > 0.72;
   plane.userData.search.intensity = searchOn ? 260000 : 0;
   plane.userData.cone.visible = searchOn;
   // Ash density drives fog + particle opacity.
@@ -453,6 +454,12 @@ function render() {
   if (G.camMode === 'cockpit' && G.mode === 'fly') {
     camera.position.copy(G.pos).add(new THREE.Vector3(0, 3.4, 0)).addScaledVector(fwd, 3);
     camera.lookAt(G.pos.clone().addScaledVector(fwd, 220).add(new THREE.Vector3(0, Math.sin(G.pitch) * 90, 0)));
+  } else if (shot === 'cover') {
+    camera.position.copy(G.pos).add(new THREE.Vector3(54, 15, 34));
+    camera.lookAt(G.pos.clone().addScaledVector(fwd, 180).add(new THREE.Vector3(0, -6, 0)));
+  } else if (shot === 'play') {
+    camera.position.copy(G.pos).add(new THREE.Vector3(0, 7.5, 0)).addScaledVector(fwd, -7);
+    camera.lookAt(G.pos.clone().addScaledVector(fwd, 260).add(new THREE.Vector3(0, -26, 0)));
   } else {
     const back = G.mode === 'debrief' || G.mode === 'refit' || G.mode === 'triage' ? 58 : 38;
     const desired = G.pos.clone().addScaledVector(fwd, -back).add(new THREE.Vector3(0, 13, 0));
@@ -517,15 +524,15 @@ function stageShot(name) {
     G.patients.forEach((p, i) => { p.state = i < 5 ? 'delivered' : 'waiting'; p.vitals -= i * 3; });
     G.ownedRefits = ['lamp', 'o2'];
     const pad = sitePos('desa');
-    G.pos = new THREE.Vector3(pad.x + 470, Math.max(pad.y + 300, terrainHeight(pad.x + 470, pad.z + 430) + 230), pad.z + 430);
-    G.yaw = Math.atan2(pad.x - G.pos.x, pad.z - G.pos.z);
-    G.roll = 0.42; G.pitch = 0.08; G.speed = 96; G.throttle = 0.82; G.vy = -3;
+    G.pos = new THREE.Vector3(SITES.runway.x + 60, world.rwY + 120, SITES.runway.z + 330);
+    G.yaw = Math.PI + 0.32;
+    G.roll = 0.38; G.pitch = 0.1; G.speed = 104; G.throttle = 0.9; G.vy = 6;
     buildRingChain(); G.ringIdx = 3;
-    G.rings[3] = G.pos.clone().add(new THREE.Vector3(Math.sin(G.yaw) * 330, -28, Math.cos(G.yaw) * 330));
+    G.rings[3] = G.pos.clone().add(new THREE.Vector3(Math.sin(G.yaw) * 360, 26, Math.cos(G.yaw) * 360));
     G.message = 'GATE 4/5 — WATU GENI LOW PASS'; G.messageT = 99;
     G.radio = 'Watu Geni rooftops below the gates. Keep it tidy, Raka.';
     updateObjective();
-    camera.position.copy(G.pos).add(new THREE.Vector3(-Math.sin(G.yaw) * 46, 13, -Math.cos(G.yaw) * 46));
+    camera.position.copy(G.pos).add(new THREE.Vector3(52, 14, 30));
   } else if (name === 'triage') {
     G.sortieIdx = 1; G.mode = 'triage'; G.fuelMin = 29.6; G.score = 1640;
     G.patients[0].state = 'delivered'; G.patients[1].state = 'delivered';
@@ -566,8 +573,9 @@ function stageShot(name) {
   render();
 }
 
-resetCampaign();
 const shot = params.get('shot');
+resetCampaign();
+
 if (shot) stageShot(shot);
 
 let last = performance.now();

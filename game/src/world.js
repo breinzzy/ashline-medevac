@@ -253,10 +253,11 @@ export function buildPlane() {
     strut.position.set(side * 4.6, 0.6, -2.2); strut.rotation.z = side * 0.98; plane.add(strut);
     const wheel = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.9, 14), dark);
     wheel.rotation.z = Math.PI / 2; wheel.position.set(side * 3.1, -3.4, -3.4); plane.add(wheel);
-    const cross = new THREE.Group();
-    const cv = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.4, 1.15), red);
-    const ch = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.15, 3.4), red);
-    cross.add(cv, ch); cross.position.set(side * 2.45, 0.4, 2.4); plane.add(cross);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.1, 11), red);
+    stripe.position.set(side * 2.45, 0.2, 1.5); plane.add(stripe);
+    const roundel = new THREE.Mesh(new THREE.CircleGeometry(1.5, 20),
+      new THREE.MeshBasicMaterial({ color: 0x14406e, side: THREE.DoubleSide }));
+    roundel.position.set(side * 2.56, 0.9, 4.6); roundel.rotation.y = side * Math.PI / 2; plane.add(roundel);
     const nav = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6),
       new THREE.MeshBasicMaterial({ color: side < 0 ? 0xff3b30 : 0x2bff6a }));
     nav.position.set(side * 13, 3.1, -2.2); plane.add(nav);
