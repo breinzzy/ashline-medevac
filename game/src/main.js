@@ -405,7 +405,7 @@ function targetInfo() {
 }
 function render() {
   const s = sortie();
-  plane.position.copy(G.pos);
+  plane.position.copy(G.pos); plane.scale.setScalar(1.35);
   plane.rotation.set(0, 0, 0);
   plane.rotateY(G.yaw + Math.PI);
   plane.rotateX(-G.pitch);
@@ -417,7 +417,7 @@ function render() {
   plane.userData.cone.visible = searchOn;
   // Ash density drives fog + particle opacity.
   const ashVis = s.ash * (setCount('EYES') >= 2 ? 0.5 : 1);
-  scene.fog.density = 0.00016 + ashVis * 0.00062;
+  scene.fog.density = 0.00010 + ashVis * 0.00042;
   world.ash.material.opacity = 0.25 + s.ash * 0.6;
   world.ash.position.set(G.pos.x, G.pos.y - 120, G.pos.z);
   world.ash.rotation.y += 0.0006;
@@ -453,7 +453,7 @@ function render() {
     camera.position.copy(G.pos).add(new THREE.Vector3(0, 3.4, 0)).addScaledVector(fwd, 3);
     camera.lookAt(G.pos.clone().addScaledVector(fwd, 220).add(new THREE.Vector3(0, Math.sin(G.pitch) * 90, 0)));
   } else {
-    const back = G.mode === 'debrief' || G.mode === 'refit' || G.mode === 'triage' ? 64 : 46;
+    const back = G.mode === 'debrief' || G.mode === 'refit' || G.mode === 'triage' ? 58 : 38;
     const desired = G.pos.clone().addScaledVector(fwd, -back).add(new THREE.Vector3(0, 13, 0));
     camera.position.lerp(desired, 0.08);
     camera.lookAt(G.pos.clone().addScaledVector(fwd, 150).add(new THREE.Vector3(0, -14, 0)));

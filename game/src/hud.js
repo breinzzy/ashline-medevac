@@ -6,7 +6,7 @@ import { SITES, gradeFor } from './campaign.js';
 const INK = '#eaf6ff', AMBER = '#ffb37a', GREEN = '#7cffb2', RED = '#ff5a5a', CYAN = '#8fd8ff';
 
 function panel(ctx, x, y, w, h, title) {
-  ctx.fillStyle = 'rgba(5,13,26,0.78)';
+  ctx.fillStyle = 'rgba(5,13,26,0.66)';
   ctx.strokeStyle = 'rgba(143,216,255,0.45)'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
   if (title) {

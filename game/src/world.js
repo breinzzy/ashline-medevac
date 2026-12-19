@@ -35,11 +35,11 @@ function canvasTexture(draw, w = 256, h = 256) {
 }
 
 export function buildWorld(scene) {
-  scene.background = new THREE.Color(0x1b2f4a);
-  scene.fog = new THREE.FogExp2(0x2a3a52, 0.00030);
-  scene.add(new THREE.HemisphereLight(0xbcd8f5, 0x4a3423, 1.9));
-  const moon = new THREE.DirectionalLight(0xffe0b8, 2.6);
-  moon.position.set(900, 1400, 500); scene.add(moon);
+  scene.background = new THREE.Color(0x7fb2d9);
+  scene.fog = new THREE.FogExp2(0xc7b299, 0.00022);
+  scene.add(new THREE.HemisphereLight(0xd8ecff, 0x6a7a4a, 2.4));
+  const moon = new THREE.DirectionalLight(0xffd9a0, 3.4);
+  moon.position.set(1600, 900, 700); scene.add(moon);
   const lavaLight = new THREE.PointLight(0xff5a26, 900000, 2600, 1.8);
   lavaLight.position.set(VOLCANO.x, VOLCANO.h + 190, VOLCANO.z); scene.add(lavaLight);
 
@@ -56,7 +56,7 @@ export function buildWorld(scene) {
   // Sea
   const sea = new THREE.Mesh(
     new THREE.CircleGeometry(5600, 48),
-    new THREE.MeshStandardMaterial({ color: 0x1d4e6e, roughness: 0.32, metalness: 0.55 }));
+    new THREE.MeshStandardMaterial({ color: 0x1e7a9e, roughness: 0.32, metalness: 0.55 }));
   sea.rotation.x = -Math.PI / 2; sea.position.y = 2; scene.add(sea);
 
   // Island terrain with ash-darkened vertex colours.
@@ -65,8 +65,8 @@ export function buildWorld(scene) {
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const cLow = new THREE.Color(0x4a7a4d), cMid = new THREE.Color(0x74905a),
-        cAsh = new THREE.Color(0x8a8178), cRock = new THREE.Color(0x6a625c), tmp = new THREE.Color();
+  const cLow = new THREE.Color(0x3f8a44), cMid = new THREE.Color(0x7aa653),
+        cAsh = new THREE.Color(0x9a8d7d), cRock = new THREE.Color(0x7d746c), tmp = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i), h = terrainHeight(x, z);
     pos.setY(i, h);
@@ -185,6 +185,49 @@ export function buildWorld(scene) {
   const ash = new THREE.Points(ashGeo, new THREE.PointsMaterial({
     color: 0xd8d2c6, size: 1.7, transparent: true, opacity: 0.55 }));
   scene.add(ash);
+
+  // Dawn sky dome: ash-orange horizon under a blue morning.
+  const skyTex = canvasTexture((ctx, w2, h2) => {
+    const grad = ctx.createLinearGradient(0, 0, 0, h2);
+    grad.addColorStop(0, '#3d6ea8'); grad.addColorStop(0.45, '#8fc0e4');
+    grad.addColorStop(0.72, '#f2c184'); grad.addColorStop(1, '#ff9a5c');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, w2, h2);
+  }, 64, 512);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(6200, 24, 16),
+    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false }));
+  scene.add(sky);
+  const sun = new THREE.Mesh(new THREE.CircleGeometry(260, 32),
+    new THREE.MeshBasicMaterial({ color: 0xfff0c0, fog: false }));
+  sun.position.set(4200, 1150, 1900); sun.lookAt(0, 300, 0); scene.add(sun);
+  // Clouds: flattened white puffs catching dawn light.
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.82, roughness: 1 });
+  for (let i = 0; i < 42; i++) {
+    const cloud = new THREE.Group();
+    const cx = (Math.random() - 0.5) * 5200, cz = (Math.random() - 0.5) * 5200, cy = 780 + Math.random() * 420;
+    for (let j = 0; j < 5; j++) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(90 + Math.random() * 130, 10, 8), cloudMat);
+      puff.position.set(j * 120 - 240, Math.random() * 36, Math.random() * 80 - 40);
+      puff.scale.y = 0.42; cloud.add(puff);
+    }
+    cloud.position.set(cx, cy, cz); scene.add(cloud);
+  }
+  // Forest: instanced pine cones on the green slopes, ash-killed near crater.
+  const treeGeo = new THREE.ConeGeometry(13, 44, 7);
+  const treeMat = new THREE.MeshStandardMaterial({ color: 0x2e6b34, roughness: 1 });
+  const trees = new THREE.InstancedMesh(treeGeo, treeMat, 900);
+  const dummy = new THREE.Object3D(); let placed = 0;
+  for (let i = 0; i < 4000 && placed < 900; i++) {
+    const x = (Math.random() - 0.5) * 3000, z = (Math.random() - 0.5) * 3000;
+    const h = terrainHeight(x, z);
+    if (h < 34 || h > 330) continue;
+    if (Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < 560) continue;
+    if (Object.values(SITES).some(s => Math.hypot(x - s.x, z - s.z) < 150)) continue;
+    dummy.position.set(x, h + 20, z);
+    dummy.scale.setScalar(0.8 + Math.random() * 0.9);
+    dummy.rotation.y = Math.random() * Math.PI;
+    dummy.updateMatrix(); trees.setMatrixAt(placed++, dummy.matrix);
+  }
+  trees.count = placed; scene.add(trees);
 
   return { pads, papi, ash, lava, plume, lavaLight, rwY };
 }
