@@ -1,6 +1,6 @@
-// NUSANTARA AIR RALLY — Pulau Semberani at dawn: displaced island terrain,
+// GARUDA GATE RUN — Pulau Semberani at dawn: displaced island terrain,
 // Mount Laras with a lava throat, sea, lit runway, villages, forest, clouds,
-// checkpoint pads and the rally plane PK-RAL "Garuda Muda".
+// checkpoint pads and the rally plane PK-GGR "Rajawali".
 import * as THREE from 'three';
 import { SITES } from './campaign.js';
 
@@ -207,8 +207,9 @@ export function buildWorld(scene) {
   // Dawn sky dome: ash-orange horizon under a blue morning.
   const skyTex = canvasTexture((ctx, w2, h2) => {
     const grad = ctx.createLinearGradient(0, 0, 0, h2);
-    grad.addColorStop(0, '#3d6ea8'); grad.addColorStop(0.45, '#8fc0e4');
-    grad.addColorStop(0.72, '#f2c184'); grad.addColorStop(1, '#ff9a5c');
+    grad.addColorStop(0, '#2e5a94'); grad.addColorStop(0.4, '#7fb2dd');
+    grad.addColorStop(0.66, '#f7c489'); grad.addColorStop(0.85, '#ff9a5c');
+    grad.addColorStop(1, '#ff7a45');
     ctx.fillStyle = grad; ctx.fillRect(0, 0, w2, h2);
   }, 64, 512);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(6200, 24, 16),
@@ -252,7 +253,7 @@ export function buildWorld(scene) {
   return { pads, papi, ash, lava, plume, lavaLight, rwY };
 }
 
-// PK-RAL "Garuda Muda": high-wing rally plane, racing stripes, gate beacon.
+// PK-GGR "Rajawali": high-wing rally plane, racing stripes, sky gate beacon.
 export function buildPlane() {
   const plane = new THREE.Group();
   const white = new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.45, metalness: 0.15 });

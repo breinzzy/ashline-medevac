@@ -1,8 +1,8 @@
-// NUSANTARA AIR RALLY — main flight loop.
-// 6 legs, 24 gates, 3 island landings, 1 storm front. Raka Pradana races
-// PK-RAL "Garuda Muda" gate to gate around Pulau Semberani:
-// slow low pass over the green pad to stamp, land Strip 09 to bank the leg.
-// Line choice at the fork and refit pick-1-of-3 are the decision economy.
+// GARUDA GATE RUN — main flight loop.
+// 6 courses, 24 sky gates, 9 seals, 1 volcano. Bima Aditya races
+// PK-GGR "Rajawali" gate to gate around Pulau Semberani:
+// slow low pass over the green pad to seal, touch down on Strip 09 to bank the leg.
+// Line choice at the split and pit crew pick-1-of-3 are the decision economy.
 import * as THREE from 'three';
 import { SITES, PATIENTS, SORTIES, FUEL_MINUTES, PILOT, FEATS, refitChoices, SET_BONUS } from './campaign.js';
 import { buildWorld, buildPlane, buildRing, terrainHeight, VOLCANO } from './world.js';
@@ -62,7 +62,7 @@ function blip(freq = 880, dur = 0.12) {
 // ---- game state ----
 const G = {};
 function resetCampaign() {
-  G.mode = 'brief'; // brief | triage | fly | debrief | refit | done
+  G.mode = 'brief'; // brief | triage | fly | telemetry | pit crew | done
   G.sortieIdx = 0;
   G.fuelMin = FUEL_MINUTES;
   G.airframe = 100;
@@ -100,7 +100,7 @@ function startSortie(idx, first = false) {
   else G.mode = 'fly';
   placeAtStrip();
   buildRingChain();
-  G.message = `LEG ${s.n}: ${s.title}`;
+  G.message = `COURSE ${s.n}: ${s.title}`;
   G.messageT = 5;
   G.radio = radioLine(idx);
   updateObjective();
@@ -132,24 +132,24 @@ function buildRingChain() {
 }
 function updateObjective() {
   const s = sortie();
-  if (G.mode === 'triage') { G.objective = 'THE FORK: which line? Press 1 or 2'; return; }
+  if (G.mode === 'triage') { G.objective = 'THE SPLIT: which line? Press 1 or 2'; return; }
   if (G.phase === 'out') {
     const name = G.targetSite ? SITES[G.targetSite].name : 'the site';
     G.objective = G.ringIdx < G.rings.length
-      ? `Thread gate ${G.ringIdx + 1}/${G.rings.length} toward ${name} — beat the split`
-      : `Slow low pass over the green pad at ${name} to stamp`;
+      ? `Thread sky gate ${G.ringIdx + 1}/${G.rings.length} toward ${name} — chase the delta`
+      : `Slow low pass over the green pad at ${name} to seal`;
   } else if (G.phase === 'home') {
-    G.objective = 'Bank the leg — land Strip 09 in front of the crowd';
+    G.objective = 'Bank the course — touch down on Strip 09 in front of the crowd';
   }
 }
 function radioLine(idx) {
   return [
-    'Race control: Sinta set the split at 2:41. Gates are lit, wind is calm. Send it, Raka.',
-    'The fork is yours. Mine line is short and rough, harbour line is long and clean.',
-    'Slope gates in rising wind. The volcano does not care about your split time.',
-    'Watu Geni rooftops below the gates. Crowd on the beach, keep it tidy.',
+    'Timing tower: Laras set the delta at 2:41. Gates are lit, wind is calm. Send it, Bima.',
+    'The split is yours. Mine line is short and rough, harbour line is long and clean.',
+    'Slope sky gates in rising wind. The volcano does not care about your delta.',
+    'Watu Geni rooftops below the sky gates. Crowd on the beach, keep it tidy.',
     'Storm front over the lighthouse. Thread it or the rally ends here.',
-    'Final leg. Harbour gates, then the showdown landing. Bring the trophy home.',
+    'Final leg. Harbour sky gates, then the showdown landing. Bring the trophy home.',
   ][idx] || '';
 }
 
@@ -194,10 +194,10 @@ function choose(i) {
     // 1 = Joko critical far west first; 2 = twins close east first.
     if (i === 0) {
       G.targetSite = 'tambang'; G.triageWaited = ['ani', 'budi'];
-      G.decisions.push('Fork: took the short rough mine line first; harbour stamps waited.');
+      G.decisions.push('Split: took the short rough mine line first; harbour seals waited.');
     } else if (i === 1) {
       G.targetSite = 'pelabuhan'; G.triageWaited = ['joko'];
-      G.decisions.push('Fork: took the long clean harbour line first; mine bonus waited.');
+      G.decisions.push('Split: took the long clean harbour line first; mine bonus waited.');
     } else return;
     G.triageChosen = true;
     // The other site is flown as the second half of sortie 2.
@@ -206,10 +206,10 @@ function choose(i) {
   } else if (G.mode === 'refit' && G.refitOptions && G.refitOptions[i]) {
     const r = G.refitOptions[i];
     G.ownedRefits.push(r.id);
-    G.decisions.push(`Refit: ${r.name} (${r.rarity}, ${r.set}).`);
+    G.decisions.push(`Pit crew: ${r.name} (${r.rarity}, ${r.set}).`);
     if (r.id === 'tank') G.fuelMin += 6;
     if (setCount(r.set) >= 2) G.decisions.push(SET_BONUS[r.set]);
-    G.message = `REFIT FITTED: ${r.name.toUpperCase()}`; G.messageT = 4;
+    G.message = `PIT CREW FITTED: ${r.name.toUpperCase()}`; G.messageT = 4;
     startSortie(G.sortieIdx + 1);
     blip(990);
   }
@@ -281,13 +281,13 @@ function update(dt) {
   G.pos.z = THREE.MathUtils.clamp(G.pos.z, -2400, 2400);
   G.pos.y = Math.min(G.pos.y, 1500);
 
-  // Fuel: throttle + payload burn, LEGS set saves 15%.
+  // Fuel: throttle + payload burn, COURSES set saves 15%.
   const burn = (0.55 + G.throttle * 1.5 + payloadKg * 0.0016) * minuteScale
-    * (setCount('LEGS') >= 2 ? 0.85 : 1);
+    * (setCount('COURSES') >= 2 ? 0.85 : 1);
   if (!G.onGround || G.throttle > 0.1) G.fuelMin -= burn;
   if (G.fuelMin <= 0) {
     G.fuelMin = 0; G.throttle = 0;
-    G.message = 'TANK DRY — GLIDE HER HOME, RAKA'; G.messageT = 4;
+    G.message = 'TANK DRY — GLIDE HER HOME, BIMA'; G.messageT = 4;
   }
   checkObjectives(dt);
   if (audio && !muted) {
@@ -320,13 +320,13 @@ function deliverPatients() {
     p.state = 'delivered'; G.sortieHome++;
     G.score += 400 + Math.round(p.vitals) * 6 + (setCount('HANDS') >= 2 ? 150 : 0);
   }
-  G.message = `LEG BANKED — STRIP 09, CROWD ON ITS FEET`;
+  G.message = `COURSE BANKED — STRIP 09, CROWD ON ITS FEET`;
   G.messageT = 6; blip(1175, 0.25);
   // Sortie 2 has two sites: after first delivery, fly the second.
   if (sortie().triage && G.triageSecond) {
     G.targetSite = G.triageSecond; G.triageSecond = null;
     G.phase = 'out'; buildRingChain(); updateObjective();
-    G.radio = 'One more line on this leg. The split board remembers your choice.';
+    G.radio = 'One more line on this leg. The delta board remembers your choice.';
     return;
   }
   finishSortie();
@@ -455,8 +455,8 @@ function render() {
     camera.position.copy(G.pos).add(new THREE.Vector3(0, 3.4, 0)).addScaledVector(fwd, 3);
     camera.lookAt(G.pos.clone().addScaledVector(fwd, 220).add(new THREE.Vector3(0, Math.sin(G.pitch) * 90, 0)));
   } else if (shot === 'cover') {
-    camera.position.copy(G.pos).add(new THREE.Vector3(54, 15, 34));
-    camera.lookAt(G.pos.clone().addScaledVector(fwd, 180).add(new THREE.Vector3(0, -6, 0)));
+    camera.position.copy(G.pos).addScaledVector(fwd, 52).add(new THREE.Vector3(17, 7, 0));
+    camera.lookAt(G.pos.clone().add(new THREE.Vector3(0, 2, 0)));
   } else if (shot === 'play') {
     camera.position.copy(G.pos).add(new THREE.Vector3(0, 7.5, 0)).addScaledVector(fwd, -7);
     camera.lookAt(G.pos.clone().addScaledVector(fwd, 260).add(new THREE.Vector3(0, -26, 0)));
@@ -483,19 +483,19 @@ function drawOverlay(ti) {
     message: G.messageT > 0 ? G.message : '', radio: G.mode === 'fly' ? G.radio : '',
     score: G.score, delivered: deliveredCount(), aboard: aboardList().length,
     ringIdx: G.ringIdx, ringsTotal: G.rings.length, throttle: G.throttle,
-    split: G.ringIdx > 0 ? '-1.8s vs Sinta' : 'Sinta 2:41 to beat',
+    delta: G.ringIdx > 0 ? '-1.8s vs Laras' : 'Laras 2:41 to beat',
   });
   if (G.mode === 'triage') {
-    drawChoice(hctx, W, H, 'THE FORK — LEG 2',
-      'One tank, storm rising. The sulphur mine line is short, rough and rich in bonus. The harbour line is long, clean and safe. Both stamps decay while you fly the other.',
+    drawChoice(hctx, W, H, 'THE SPLIT — COURSE 2',
+      'Single tank, storm wall rising. The sulphur mine line is short, rough and rich in bonus. The harbour line is long, clean and safe. Both seals decay while you fly the other.',
       [
         { tag: 'SHORT + ROUGH · FAR WEST', name: 'Sulphur Mine line', color: '#ff5a5a',
-          desc: 'Tight gates over the mine, big bonus stamp, turbulence. The harbour stamp decays while you fly it.' },
+          desc: 'Tight sky gates over the mine, big bonus seal, turbulence. The harbour seal decays while you fly it.' },
         { tag: 'LONG + CLEAN · CLOSE EAST', name: 'Harbour line', color: '#7cffb2',
-          desc: 'Clean gates over the harbour, two stamps, fuel saved. The mine bonus decays fast.' },
+          desc: 'Clean sky gates over the harbour, two seals, fuel saved. The mine bonus decays fast.' },
       ]);
   } else if (G.mode === 'refit' && G.refitOptions) {
-    drawChoice(hctx, W, H, `REFIT — BEFORE LEG ${G.sortieIdx + 2}`,
+    drawChoice(hctx, W, H, `PIT CREW — BEFORE COURSE ${G.sortieIdx + 2}`,
       `Ground crew has ${fmtFuel(G.fuelMin)} of fuel to work around. Pick 1 of 3. Owned: ${G.ownedRefits.join(', ') || 'none'}. Pair a set (EYES/LEGS/HANDS) for its bonus.`,
       G.refitOptions.map(r => ({
         tag: `${r.rarity} · ${r.set} SET`, name: r.name, desc: r.desc,
@@ -516,7 +516,7 @@ function drawOverlay(ti) {
   }
 }
 
-// ---- staged screenshot scenes (?shot=cover|triage|play|debrief) ----
+// ---- staged screenshot scenes (?shot=cover|triage|play|telemetry) ----
 function stageShot(name) {
   document.getElementById('ov').classList.add('hide');
   if (name === 'cover') {
@@ -526,20 +526,20 @@ function stageShot(name) {
     G.patients.forEach((p, i) => { p.state = i < 5 ? 'delivered' : 'waiting'; p.vitals -= i * 3; });
     G.ownedRefits = ['lamp', 'o2'];
     const pad = sitePos('desa');
-    G.pos = new THREE.Vector3(SITES.runway.x + 60, world.rwY + 120, SITES.runway.z + 330);
-    G.yaw = Math.PI + 0.32;
-    G.roll = 0.38; G.pitch = 0.1; G.speed = 104; G.throttle = 0.9; G.vy = 6;
+    G.pos = new THREE.Vector3(420, 330, -760);
+    G.yaw = 2.55;
+    G.roll = -0.34; G.pitch = 0.06; G.speed = 112; G.throttle = 0.94; G.vy = 4;
     buildRingChain(); G.ringIdx = 3;
-    G.rings[3] = G.pos.clone().add(new THREE.Vector3(Math.sin(G.yaw) * 360, 26, Math.cos(G.yaw) * 360));
-    G.message = 'GATE 4/5 — WATU GENI LOW PASS'; G.messageT = 99;
-    G.radio = 'Watu Geni rooftops below the gates. Keep it tidy, Raka.';
+    G.rings[3] = G.pos.clone().add(new THREE.Vector3(Math.sin(G.yaw) * -95, 16, Math.cos(G.yaw) * -95));
+    G.message = 'SKY GATE 4/5 — LIGHTHOUSE DASH, GOLDEN HOUR'; G.messageT = 99;
+    G.radio = 'Watu Geni rooftops below the sky gates. Keep it tidy, Bima.';
     updateObjective();
     camera.position.copy(G.pos).add(new THREE.Vector3(52, 14, 30));
   } else if (name === 'triage') {
     G.sortieIdx = 1; G.mode = 'triage'; G.fuelMin = 29.6; G.score = 1640;
     G.patients[0].state = 'delivered'; G.patients[1].state = 'delivered';
     G.pos = new THREE.Vector3(-320, 430, 640); G.yaw = -0.7; G.roll = 0.3;
-    G.speed = 88; G.throttle = 0.7; G.objective = 'THE FORK: which line? Press 1 or 2';
+    G.speed = 88; G.throttle = 0.7; G.objective = 'THE SPLIT: which line? Press 1 or 2';
     camera.position.copy(G.pos).add(new THREE.Vector3(30, 16, 52));
   } else if (name === 'play') {
     // Final approach: sortie 5, BINGO fuel, PAPI + runway lights ahead.
@@ -550,7 +550,7 @@ function stageShot(name) {
     const rw = SITES.runway;
     G.pos = new THREE.Vector3(rw.x + 26, world.rwY + 175, rw.z + 560);
     G.yaw = Math.PI; G.roll = -0.12; G.pitch = -0.05; G.speed = 71; G.throttle = 0.34; G.vy = -4.2;
-    G.message = 'BINGO FUEL — FINAL APPROACH, STRIP 09 AHEAD'; G.messageT = 99;
+    G.message = 'FUEL WARNING — FINAL APPROACH, STRIP 09 AHEAD'; G.messageT = 99;
     G.radio = 'Through the storm front! Now land it like a champion.';
     updateObjective();
     camera.position.copy(G.pos).add(new THREE.Vector3(4, 13, 48));
@@ -563,9 +563,9 @@ function stageShot(name) {
       minutes: [5.4, 8.9, 6.2, 7.8, 6.1, 4.9][i], fuel: [4.8, 8.1, 5.6, 7.4, 6.8, 4.2][i],
     }));
     G.decisions = [
-      'Fork: took the short rough mine line first; harbour stamps still paid out.',
-      'Refit: Gate Beacon Array (RARE, EYES).',
-      'Refit: Storm Filter Kit (EPIC, EYES). EYES set: storm visibility penalty halved.',
+      'Split: took the short rough mine line first; harbour seals still paid out.',
+      'Pit crew: Gate Beacon Array (RARE, EYES).',
+      'Pit crew: Storm Filter Kit (EPIC, EYES). EYES set: storm visibility penalty halved.',
     ];
     G.feats.forEach((f, i) => { f.earned = i !== 5; });
     G.pos = new THREE.Vector3(SITES.runway.x + 90, world.rwY + 8, SITES.runway.z - 60);
