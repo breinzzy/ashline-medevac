@@ -4,19 +4,17 @@
 [![rank](https://make.fun/badge/best-flight-game-20261219-1200/breinzzy/ashline-medevac/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 [![reward](https://make.fun/badge/best-flight-game-20261219-1200/breinzzy/ashline-medevac/reward.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 
-**ASHLINE MEDEVAC — 5 sorties, 9 patients, 1 volcano, 37 minutes of fuel.**
-Capt. Sari Wulandari flies medevac bush plane PK-ASH "Kutilang" over Pulau
-Semberani at night while Mount Laras erupts. Nine named patients' vitals fall
-while they wait; one 37-minute tank is shared across the whole campaign.
-Thread the ring chain to each site, slow low pass over the green pad to load,
-land Strip 09 to deliver. Sortie 2 is a triage board — critical Joko far west
-against the stable twins close east. Between sorties, refit pick-1-of-3 with
-rarity and set bonuses (EYES / LEGS / HANDS). Ash density rises every sortie,
-BINGO fuel warnings, PAPI glidepath lights, searchlight, and a flight-recorder
-debrief with per-sortie bars, the decisions that carried them, feats and a grade.
+**NUSANTARA AIR RALLY — 6 legs, 24 gates, 3 island landings, 1 storm front.**
+Raka Pradana races PK-RAL "Garuda Muda" gate to gate around Pulau Semberani
+at dawn, a volcano island with forest, villages, a lighthouse and Strip 09.
+Six legs against rival split times, a fork where you choose the short rough
+line or the long clean one, checkpoint stamps that decay, refit pick-1-of-3
+with rarity and set bonuses (EYES / LEGS / HANDS), a storm front rising over
+the final legs, BINGO fuel warnings, PAPI glidepath lights, and a
+rally-recorder debrief with per-leg bars, feats and a grade.
 
 Controls: WASD/arrows pitch+roll, Shift/Z throttle, F full/idle, 1/2/3
-triage+refit, C chase/cockpit camera, P pause, M mute, R restart sortie.
+line+refit, C chase/cockpit camera, P pause, M mute, R restart sortie.
 
 ## Run it
 

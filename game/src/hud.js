@@ -1,6 +1,6 @@
-// ASHLINE MEDEVAC — dense-but-readable HUD: flight instruments, fuel and
-// BINGO state, patient vitals board, minimap, triage/refit boards, and the
-// flight-recorder debrief. Rules are printed on screen, always.
+// NUSANTARA AIR RALLY — clean racing HUD: flight instruments, fuel and
+// BINGO state, gate objective, fork/refit boards, and the rally-recorder
+// debrief. Rules are printed on screen, always.
 import { SITES, gradeFor } from './campaign.js';
 
 const INK = '#eaf6ff', AMBER = '#ffb37a', GREEN = '#7cffb2', RED = '#ff5a5a', CYAN = '#8fd8ff';
@@ -31,20 +31,20 @@ export function drawHud(ctx, W, H, g) {
   panel(ctx, W / 2 - 400, 12, 800, 58);
   ctx.textAlign = 'center';
   ctx.fillStyle = INK; ctx.font = 'bold 19px system-ui';
-  ctx.fillText(`ASHLINE MEDEVAC · SORTIE ${g.sortie.n}/5 — ${g.sortie.title}`, W / 2, 38);
+  ctx.fillText(`NUSANTARA AIR RALLY · LEG ${g.sortie.n}/6 — ${g.sortie.title}`, W / 2, 38);
   ctx.fillStyle = CYAN; ctx.font = '15px system-ui';
   ctx.fillText(g.objective, W / 2, 60);
   ctx.textAlign = 'left';
 
   // Left: instruments.
-  panel(ctx, 14, 84, 238, 252, 'PK-ASH "KUTILANG" · INSTRUMENTS');
+  panel(ctx, 14, 84, 238, 252, 'PK-RAL "GARUDA MUDA" · INSTRUMENTS');
   const rows = [
     ['ALT', `${Math.round(g.altFt)} ft`, g.altFt < 220 ? RED : INK],
     ['SPD', `${Math.round(g.speedKt)} kt`, g.speedKt < 62 ? RED : INK],
     ['HDG', `${String(Math.round(g.heading)).padStart(3, '0')}°`, INK],
     ['V/S', `${g.vsFpm > 0 ? '+' : ''}${Math.round(g.vsFpm)} fpm`, Math.abs(g.vsFpm) > 900 ? RED : INK],
-    ['WIND', `${g.sortie.wind} kt ash shear`, AMBER],
-    ['ASH', `${Math.round(g.ash * 100)}% density`, g.ash > 0.6 ? RED : AMBER],
+    ['WIND', `${g.sortie.wind} kt storm shear`, AMBER],
+    ['STORM', `${Math.round(g.ash * 100)}% front`, g.ash > 0.6 ? RED : AMBER],
     ['AIRFRAME', `${Math.round(g.airframe)}%`, g.airframe < 55 ? RED : GREEN],
   ];
   ctx.font = 'bold 17px ui-monospace,monospace';
@@ -69,47 +69,6 @@ export function drawHud(ctx, W, H, g) {
     if (Math.floor(performance.now() / 450) % 2 === 0) ctx.fillText('⚠ BINGO FUEL', 118, 398);
   }
 
-  // Right: patient board.
-  panel(ctx, W - 306, 84, 292, 330, 'PATIENT BOARD — VITALS FALL WAITING');
-  ctx.font = '14px system-ui';
-  g.patients.forEach((p, i) => {
-    const y = 132 + i * 31;
-    const tag = p.state === 'delivered' ? 'HOME ✓' : p.state === 'aboard' ? 'ABOARD'
-      : p.state === 'lost' ? 'LOST ✗' : SITES[p.site].name.split(' ')[0].toUpperCase();
-    ctx.fillStyle = p.state === 'lost' ? RED : p.state === 'delivered' ? GREEN : INK;
-    ctx.font = 'bold 14px system-ui';
-    ctx.fillText(`${p.name}`, W - 292, y);
-    ctx.font = '12px system-ui'; ctx.fillStyle = CYAN;
-    ctx.fillText(tag, W - 118, y);
-    if (p.state === 'waiting' || p.state === 'aboard') {
-      bar(ctx, W - 292, y + 5, 180, p.vitals / 100,
-        p.vitals < 30 ? RED : p.vitals < 55 ? AMBER : GREEN);
-      ctx.fillStyle = INK; ctx.font = 'bold 12px ui-monospace,monospace';
-      ctx.fillText(String(Math.round(p.vitals)), W - 104, y + 14);
-    }
-  });
-
-  // Minimap: island, volcano, sites, plane.
-  const mx = W - 306, my = 428, mw = 292, mh = 196;
-  panel(ctx, mx, my, mw, mh, 'PULAU SEMBERANI · ASH FRONT');
-  const px = (x) => mx + mw / 2 + x * 0.082, pz = (z) => my + mh / 2 + 14 + z * 0.062;
-  ctx.fillStyle = 'rgba(70,110,80,0.85)';
-  ctx.beginPath(); ctx.ellipse(mx + mw / 2, my + mh / 2 + 14, 118, 76, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255,90,40,0.9)';
-  ctx.beginPath(); ctx.arc(px(-180), pz(-260), 13 + g.ash * 16, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ffd9a0'; ctx.font = 'bold 11px system-ui';
-  ctx.fillText('MT LARAS', px(-180) - 24, pz(-260) - 20);
-  for (const [key, s] of Object.entries(SITES)) {
-    ctx.fillStyle = key === g.targetSite ? GREEN : '#d7e9f7';
-    ctx.beginPath(); ctx.arc(px(s.x), pz(s.z), key === g.targetSite ? 6 : 4, 0, Math.PI * 2); ctx.fill();
-    ctx.font = '10px system-ui'; ctx.fillText(s.name.split(' ')[0], px(s.x) + 7, pz(s.z) + 3);
-  }
-  ctx.save();
-  ctx.translate(px(g.pos.x), pz(g.pos.z)); ctx.rotate(g.headingRad);
-  ctx.fillStyle = '#fff'; ctx.beginPath();
-  ctx.moveTo(0, -9); ctx.lineTo(6, 7); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill();
-  ctx.restore();
-
   // Centre reticle + target cue.
   ctx.strokeStyle = 'rgba(124,255,178,0.85)'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(W / 2, H / 2, 26, 0, Math.PI * 2); ctx.stroke();
@@ -130,20 +89,15 @@ export function drawHud(ctx, W, H, g) {
     ctx.fillText(g.message, W / 2, H - 137);
     ctx.textAlign = 'left';
   }
-  if (g.radio) {
-    panel(ctx, 14, H - 238, 400, 62, 'RADIO — MAYA, MERCUSUAR UTARA');
-    ctx.fillStyle = INK; ctx.font = '15px system-ui';
-    wrap(ctx, `“${g.radio}”`, 28, H - 202, 372, 19);
-  }
   // Score + delivered.
   panel(ctx, W / 2 - 190, H - 104, 380, 46);
   ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.font = 'bold 19px system-ui';
-  ctx.fillText(`SCORE ${g.score} · HOME ${g.delivered}/9 · ABOARD ${g.aboard}`, W / 2, H - 75);
+  ctx.fillText(`SCORE ${g.score} · STAMPS ${g.delivered}/9 · GATES CLEAN`, W / 2, H - 75);
   ctx.textAlign = 'left';
   // Rules footer, printed on screen.
   ctx.fillStyle = 'rgba(5,13,26,0.72)'; ctx.fillRect(0, H - 34, W, 34);
   ctx.fillStyle = '#cfe6f7'; ctx.font = '14px system-ui'; ctx.textAlign = 'center';
-  ctx.fillText('WASD/arrows pitch+roll · Shift/Z throttle · thread the ring, slow low pass over the green pad to load · land Strip 09 to deliver · 1/2/3 triage+refit · C camera · P pause · R restart sortie', W / 2, H - 12);
+  ctx.fillText('WASD/arrows pitch+roll · Shift/Z throttle · thread every gate, slow low pass over the green pad to stamp · land Strip 09 · 1/2/3 line+refit · C camera · P pause · R restart leg', W / 2, H - 12);
   ctx.textAlign = 'left';
 }
 
@@ -156,7 +110,7 @@ function wrap(ctx, text, x, y, maxW, lh) {
   ctx.fillText(line, x, yy);
 }
 
-// Triage / refit choice board (pick 1 of 2-3, consequences printed).
+// Fork / refit choice board (pick 1 of 2-3, consequences printed).
 export function drawChoice(ctx, W, H, title, sub, options) {
   ctx.fillStyle = 'rgba(3,8,18,0.62)'; ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center';
@@ -188,20 +142,20 @@ function wrapCenter(ctx, text, cx, y, maxW, lh) {
   ctx.fillText(line, cx, yy);
 }
 
-// Flight-recorder debrief: per-sortie bars, patients, feats, grade.
+// Rally-recorder debrief: per-leg bars, stamps, feats, grade.
 export function drawDebrief(ctx, W, H, g) {
   ctx.fillStyle = 'rgba(3,8,18,0.66)'; ctx.fillRect(0, 0, W, H);
   const x = W / 2 - 470, y = 56, w = 940, h = H - 112;
   panel(ctx, x, y, w, h);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffd9a0'; ctx.font = 'bold 38px Georgia,serif';
-  ctx.fillText(g.finished ? 'FLIGHT RECORDER — CAMPAIGN DEBRIEF' : `SORTIE ${g.sortie.n} DEBRIEF`, W / 2, y + 52);
+  ctx.fillText(g.finished ? 'RALLY RECORDER — FINAL DEBRIEF' : `LEG ${g.sortie.n} DEBRIEF`, W / 2, y + 52);
   ctx.fillStyle = CYAN; ctx.font = '16px system-ui';
-  ctx.fillText(`${g.pilot} · PK-ASH "Kutilang" · Pulau Semberani · seed ${g.seed} · fuel left ${fmtFuel(g.fuelMin)} · airframe ${Math.round(g.airframe)}%`, W / 2, y + 80);
+  ctx.fillText(`${g.pilot} · PK-RAL "Garuda Muda" · Pulau Semberani · seed ${g.seed} · fuel left ${fmtFuel(g.fuelMin)} · airframe ${Math.round(g.airframe)}%`, W / 2, y + 80);
   ctx.textAlign = 'left';
   // Per-sortie bars.
   ctx.fillStyle = AMBER; ctx.font = 'bold 15px system-ui';
-  ctx.fillText('SORTIES — PATIENTS HOME / TIME / FUEL BURNED', x + 36, y + 122);
+  ctx.fillText('LEGS — STAMPS / TIME / FUEL BURNED', x + 36, y + 122);
   g.sortieLog.forEach((s, i) => {
     const yy = y + 146 + i * 36;
     ctx.fillStyle = INK; ctx.font = 'bold 15px system-ui';
@@ -213,7 +167,7 @@ export function drawDebrief(ctx, W, H, g) {
   // Patients + decisions.
   const py = y + 146 + 5 * 36 + 14;
   ctx.fillStyle = AMBER; ctx.font = 'bold 15px system-ui';
-  ctx.fillText('PATIENTS & THE DECISIONS THAT CARRIED THEM', x + 36, py);
+  ctx.fillText('CHECKPOINT STAMPS & THE LINES YOU CHOSE', x + 36, py);
   ctx.font = '15px system-ui';
   g.patients.forEach((p, i) => {
     const col = i < 5 ? 0 : 1, row = i % 5;
@@ -238,6 +192,6 @@ export function drawDebrief(ctx, W, H, g) {
   ctx.fillStyle = '#ffd9a0'; ctx.font = 'bold 64px Georgia,serif';
   ctx.fillText(gradeFor(g.score, g.delivered), x + w - 44, fy + 44);
   ctx.textAlign = 'center'; ctx.fillStyle = GREEN; ctx.font = 'bold 19px system-ui';
-  ctx.fillText(g.finished ? 'PRESS ENTER — FLY THE NIGHT AGAIN' : 'PRESS ENTER — REFIT, THEN NEXT SORTIE', W / 2, y + 104);
+  ctx.fillText(g.finished ? 'PRESS ENTER — RACE THE RALLY AGAIN' : 'PRESS ENTER — REFIT, THEN NEXT LEG', W / 2, y + 104);
   ctx.textAlign = 'left';
 }

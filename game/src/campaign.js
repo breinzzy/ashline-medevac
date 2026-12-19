@@ -1,70 +1,71 @@
-// ASHLINE MEDEVAC — campaign data and decision economy.
-// 5 sorties, 9 named patients, 1 volcano, 37 minutes of fuel in one tank.
-// Every number here is a lever the player can see: vitals fall per minute,
-// payload burns fuel, refits trade one weakness for another.
+// NUSANTARA AIR RALLY — campaign data and decision economy.
+// 6 legs, 24 gates, 3 island landings, 1 storm front. You race rival
+// split times gate to gate; between legs you pick 1 of 3 refits and
+// choose your line: the fast low line through the gates or the safe
+// high line that burns less fuel. One tank for the whole rally.
 
 export const FUEL_MINUTES = 37;
-export const PILOT = 'Capt. Sari Wulandari';
-export const PLANE = 'PK-ASH "Kutilang"';
+export const PILOT = 'Raka Pradana, #7';
+export const PLANE = 'PK-RAL "Garuda Muda"';
 
-// Sites on Pulau Semberani (world units, island radius ~1500).
 export const SITES = {
   runway:   { name: 'Semberani Strip 09', x: 0,     z: 980,  kind: 'runway' },
-  klinik:   { name: 'Klinik Raya',        x: -620,  z: 420,  kind: 'clinic' },
+  klinik:   { name: 'Klinik Raya Field',  x: -620,  z: 420,  kind: 'clinic' },
   pelabuhan:{ name: 'Pelabuhan Tua',      x: 760,   z: 560,  kind: 'harbour' },
-  lereng:   { name: 'Pos Lereng Laras',   x: -260,  z: -430, kind: 'slope' },
-  desa:     { name: 'Desa Watu Geni',     x: 540,   z: -560, kind: 'village' },
-  mercusuar:{ name: 'Mercusuar Utara',    x: 120,   z: -1020,kind: 'lighthouse' },
-  tambang:  { name: 'Tambang Belerang',   x: -820,  z: -240, kind: 'mine' },
+  lereng:   { name: 'Laras Slope Gate',   x: -260,  z: -430, kind: 'slope' },
+  desa:     { name: 'Watu Geni Village',  x: 540,   z: -560, kind: 'village' },
+  mercusuar:{ name: 'North Lighthouse',   x: 120,   z: -1020,kind: 'lighthouse' },
+  tambang:  { name: 'Sulphur Mine',       x: -820,  z: -240, kind: 'mine' },
 };
 
-// vitals: 100 stable -> 0 lost. fall = vitals lost per game-minute waiting.
+// Checkpoint stamps: bonus points that decay while you are slow.
 export const PATIENTS = [
-  { id: 'bima',  name: 'Bima, 9',        note: 'asthma, ash in lungs',     site: 'klinik',    vitals: 82, fall: 2.2 },
-  { id: 'sari2', name: 'Ibu Ratna, 61',  note: 'crushed leg, tourniquet',  site: 'klinik',    vitals: 64, fall: 3.4 },
-  { id: 'dewi',  name: 'Dewi, 24',       note: 'in labour, twins',         site: 'desa',      vitals: 78, fall: 2.6 },
-  { id: 'joko',  name: 'Joko, 38',       note: 'sulphur burns, critical',  site: 'tambang',   vitals: 41, fall: 5.2 },
-  { id: 'ani',   name: 'Ani, 7',         note: 'fever, stable',            site: 'pelabuhan', vitals: 88, fall: 1.4 },
-  { id: 'budi',  name: 'Budi, 7',        note: 'fever, stable (twin)',     site: 'pelabuhan', vitals: 86, fall: 1.4 },
-  { id: 'pakdhe',name: 'Pakdhe Slamet, 72', note: 'heart, needs oxygen',   site: 'lereng',    vitals: 52, fall: 4.1 },
-  { id: 'maya',  name: 'Maya, 31',       note: 'radio operator, smoke',    site: 'mercusuar', vitals: 70, fall: 3.0 },
-  { id: 'rudi',  name: 'Rudi, 45',       note: 'fractured spine, splinted',site: 'desa',      vitals: 58, fall: 3.8 },
+  { id: 'cp1', name: 'Stamp 1 · Klinik',   note: 'leg 1 checkpoint', site: 'klinik',    vitals: 82, fall: 2.2 },
+  { id: 'cp2', name: 'Stamp 2 · Klinik',   note: 'leg 1 checkpoint', site: 'klinik',    vitals: 64, fall: 3.4 },
+  { id: 'cp3', name: 'Stamp 3 · Watu Geni',note: 'leg 4 checkpoint', site: 'desa',      vitals: 78, fall: 2.6 },
+  { id: 'cp4', name: 'Stamp 4 · Mine',     note: 'leg 2 checkpoint', site: 'tambang',   vitals: 41, fall: 5.2 },
+  { id: 'cp5', name: 'Stamp 5 · Harbour',  note: 'leg 2 checkpoint', site: 'pelabuhan', vitals: 88, fall: 1.4 },
+  { id: 'cp6', name: 'Stamp 6 · Harbour',  note: 'leg 2 checkpoint', site: 'pelabuhan', vitals: 86, fall: 1.4 },
+  { id: 'cp7', name: 'Stamp 7 · Slope',    note: 'leg 3 checkpoint', site: 'lereng',    vitals: 52, fall: 4.1 },
+  { id: 'cp8', name: 'Stamp 8 · Lighthouse',note: 'leg 5 checkpoint',site: 'mercusuar', vitals: 70, fall: 3.0 },
+  { id: 'cp9', name: 'Stamp 9 · Watu Geni',note: 'leg 4 checkpoint', site: 'desa',      vitals: 58, fall: 3.8 },
 ];
 
-// Each sortie: fly the ring chain to the site, slow low pass to load,
-// fly home to Strip 09 and land. ash = visibility density 0..1.
+// Each leg: thread the gate chain, stamp the checkpoint low and slow,
+// land back at Strip 09. ash = storm-front density 0..1.
 export const SORTIES = [
-  { n: 1, title: 'FIRST LIGHT AT KLINIK RAYA', site: 'klinik', rings: 3, ash: 0.18, wind: 2,
-    brief: 'Two waiting at Klinik Raya. Easy air, thin ash. Learn the Kutilang.' },
-  { n: 2, title: 'THE TRIAGE BOARD', site: null, rings: 4, ash: 0.34, wind: 5, triage: true,
-    brief: 'Joko is critical at the sulphur mine, far west. Ani and Budi are stable at the harbour, close east. One tank. Choose who waits.' },
-  { n: 3, title: 'OXYGEN FOR THE SLOPE', site: 'lereng', rings: 4, ash: 0.5, wind: 8,
-    brief: 'Pakdhe Slamet needs oxygen on the volcano slope. Extra bottles weigh 90 kg — or fly light and fast.' },
-  { n: 4, title: 'TWO AT WATU GENI', site: 'desa', rings: 5, ash: 0.66, wind: 11,
-    brief: 'Dewi in labour and Rudi splinted at Desa Watu Geni. Ash is eating the island. Maya still holds the lighthouse radio.' },
-  { n: 5, title: 'LAST APPROACH THROUGH ASH', site: 'mercusuar', rings: 5, ash: 0.85, wind: 15,
-    brief: 'Maya kept the light burning for everyone else. Now the ash front closes Strip 09 behind you. Bring her home on fumes.' },
+  { n: 1, title: 'FIRST LEG — KLINIK RAYA SPRINT', site: 'klinik', rings: 3, ash: 0.08, wind: 2,
+    brief: 'Opening sprint west. Beat Sinta\'s split, stamp the field, land clean.' },
+  { n: 2, title: 'THE FORK — MINE OR HARBOUR', site: null, rings: 4, ash: 0.16, wind: 5, triage: true,
+    brief: 'The rally forks: the sulphur mine line is short and rough, the harbour line is long and clean. Pick your line.' },
+  { n: 3, title: 'VOLCANO SLOPE CLIMB', site: 'lereng', rings: 4, ash: 0.28, wind: 8,
+    brief: 'Climb the Laras slope gates in rising wind. Extra fuel drums weigh 90 kg — or fly light.' },
+  { n: 4, title: 'WATU GENI LOW PASS', site: 'desa', rings: 5, ash: 0.4, wind: 11,
+    brief: 'Five gates down to Watu Geni village, rooftops under your wings.' },
+  { n: 5, title: 'LIGHTHOUSE RUN — STORM FRONT', site: 'mercusuar', rings: 5, ash: 0.55, wind: 15,
+    brief: 'The storm front closes over the north lighthouse. Thread it, stamp it, bring her home.' },
+  { n: 6, title: 'FINAL — STRIP 09 SHOWDOWN', site: 'pelabuhan', rings: 3, ash: 0.35, wind: 9,
+    brief: 'Last leg: harbour gates and a showdown landing in front of the crowd.' },
 ];
 
-// Refit pick-1-of-3 between sorties. Rarity + a set bonus for pairing.
 export const REFITS = [
-  { id: 'lamp',  name: 'Searchlight Array', rarity: 'RARE',   set: 'EYES',
-    desc: 'Pickup pads glow through ash. +40% ring visibility.' },
+  { id: 'lamp',  name: 'Gate Beacon Array', rarity: 'RARE',   set: 'EYES',
+    desc: 'Gates glow bigger and earlier. +40% gate visibility.' },
   { id: 'tank',  name: 'Ferry Tank 120 L',  rarity: 'COMMON', set: 'LEGS',
     desc: '+6 minutes of fuel, but climb rate -12%.' },
-  { id: 'winch', name: 'Fast Winch Crew',   rarity: 'RARE',   set: 'HANDS',
-    desc: 'Loading pass can be 25% faster and higher.' },
-  { id: 'o2',    name: 'Oxygen Rack',       rarity: 'EPIC',   set: 'HANDS',
-    desc: 'Patients aboard stop losing vitals. Payload +40 kg.' },
-  { id: 'filter',name: 'Ash Filter Kit',    rarity: 'EPIC',   set: 'EYES',
-    desc: 'Engine ignores ash damage; turbulence halved.' },
+  { id: 'winch', name: 'Fast Stamp Crew',   rarity: 'RARE',   set: 'HANDS',
+    desc: 'Checkpoint stamp pass can be 25% faster and higher.' },
+  { id: 'o2',    name: 'Turbocharger',      rarity: 'EPIC',   set: 'HANDS',
+    desc: 'Bonus stamps stop decaying aboard. Weight +40 kg.' },
+  { id: 'filter',name: 'Storm Filter Kit',  rarity: 'EPIC',   set: 'EYES',
+    desc: 'Engine ignores storm damage; turbulence halved.' },
   { id: 'prop',  name: 'Climb Propeller',   rarity: 'COMMON', set: 'LEGS',
     desc: '+18% climb and acceleration, top speed -6%.' },
 ];
 export const SET_BONUS = {
-  EYES: 'EYES set: ash visibility penalty halved.',
+  EYES: 'EYES set: storm visibility penalty halved.',
   LEGS: 'LEGS set: fuel burn -15%.',
-  HANDS: 'HANDS set: every patient delivered +150, vitals frozen on the pad.',
+  HANDS: 'HANDS set: every stamp delivered +150.',
 };
 
 export function refitChoices(sortieIndex, owned) {
@@ -76,13 +77,12 @@ export function refitChoices(sortieIndex, owned) {
   return out;
 }
 
-// Score: delivered patients by vitals at landing, feats, fuel left.
 export const FEATS = [
-  { id: 'all9',   name: 'ALL NINE HOME',        desc: 'Deliver every patient alive.', pts: 2000 },
-  { id: 'bingo',  name: 'BINGO FUEL LANDING',   desc: 'Land the final sortie under 2:00 fuel.', pts: 600 },
+  { id: 'all9',   name: 'ALL NINE STAMPS',      desc: 'Collect every checkpoint stamp.', pts: 2000 },
+  { id: 'bingo',  name: 'BINGO FUEL FINISH',    desc: 'Finish the rally under 2:00 fuel.', pts: 600 },
   { id: 'gentle', name: 'FEATHER TOUCH',        desc: 'A landing under 120 ft/min sink.', pts: 400 },
-  { id: 'triage', name: 'HARD CHOICE, RIGHT CALL', desc: 'The patient you made wait still lives.', pts: 500 },
-  { id: 'ash',    name: 'THROUGH THE ASH FRONT', desc: 'Finish sortie 5 without airframe damage.', pts: 700 },
+  { id: 'triage', name: 'RIGHT LINE AT THE FORK', desc: 'The line you left still pays out.', pts: 500 },
+  { id: 'ash',    name: 'THROUGH THE STORM FRONT', desc: 'Finish leg 5 without airframe damage.', pts: 700 },
   { id: 'fast',   name: '37-MINUTE MIRACLE',    desc: 'Finish with 8+ minutes of fuel left.', pts: 800 },
 ];
 

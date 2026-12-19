@@ -1,8 +1,8 @@
-// ASHLINE MEDEVAC — main flight loop.
-// 5 sorties, 9 patients, 1 volcano, 37 minutes of fuel. Capt. Sari flies
-// PK-ASH "Kutilang" through thickening ash: thread the ring chain to a site,
-// slow low pass over the green pad to load, land Strip 09 to deliver.
-// Triage and refit choices between sorties are the decision economy.
+// NUSANTARA AIR RALLY — main flight loop.
+// 6 legs, 24 gates, 3 island landings, 1 storm front. Raka Pradana races
+// PK-RAL "Garuda Muda" gate to gate around Pulau Semberani:
+// slow low pass over the green pad to stamp, land Strip 09 to bank the leg.
+// Line choice at the fork and refit pick-1-of-3 are the decision economy.
 import * as THREE from 'three';
 import { SITES, PATIENTS, SORTIES, FUEL_MINUTES, PILOT, FEATS, refitChoices, SET_BONUS } from './campaign.js';
 import { buildWorld, buildPlane, buildRing, terrainHeight, VOLCANO } from './world.js';
@@ -100,7 +100,7 @@ function startSortie(idx, first = false) {
   else G.mode = 'fly';
   placeAtStrip();
   buildRingChain();
-  G.message = `SORTIE ${s.n}: ${s.title}`;
+  G.message = `LEG ${s.n}: ${s.title}`;
   G.messageT = 5;
   G.radio = radioLine(idx);
   updateObjective();
@@ -132,23 +132,24 @@ function buildRingChain() {
 }
 function updateObjective() {
   const s = sortie();
-  if (G.mode === 'triage') { G.objective = 'TRIAGE: who flies first? Press 1 or 2'; return; }
+  if (G.mode === 'triage') { G.objective = 'THE FORK: which line? Press 1 or 2'; return; }
   if (G.phase === 'out') {
     const name = G.targetSite ? SITES[G.targetSite].name : 'the site';
     G.objective = G.ringIdx < G.rings.length
-      ? `Thread ring ${G.ringIdx + 1}/${G.rings.length} toward ${name}`
-      : `Slow low pass over the green pad at ${name} to load`;
+      ? `Thread gate ${G.ringIdx + 1}/${G.rings.length} toward ${name} — beat the split`
+      : `Slow low pass over the green pad at ${name} to stamp`;
   } else if (G.phase === 'home') {
-    G.objective = `Bring ${aboardList().map(p => p.name.split(',')[0]).join(' + ') || 'them'} home — land Strip 09`;
+    G.objective = 'Bank the leg — land Strip 09 in front of the crowd';
   }
 }
 function radioLine(idx) {
   return [
-    'Sari, ash is thin over the strip. Klinik Raya first — Bima cannot breathe this stuff.',
-    'Triage board is yours, Captain. Joko is fading fast at the mine. The twins can wait… probably.',
-    'Pakdhe is on the slope with one oxygen bottle left. Wind is picking up off the crater.',
-    'Dewi is in labour at Watu Geni and Rudi cannot be moved twice. Ash front is closing, Sari.',
-    'It is just me and the light now. Come get me before the ash takes the strip too.',
+    'Race control: Sinta set the split at 2:41. Gates are lit, wind is calm. Send it, Raka.',
+    'The fork is yours. Mine line is short and rough, harbour line is long and clean.',
+    'Slope gates in rising wind. The volcano does not care about your split time.',
+    'Watu Geni rooftops below the gates. Crowd on the beach, keep it tidy.',
+    'Storm front over the lighthouse. Thread it or the rally ends here.',
+    'Final leg. Harbour gates, then the showdown landing. Bring the trophy home.',
   ][idx] || '';
 }
 
@@ -192,10 +193,10 @@ function choose(i) {
     // 1 = Joko critical far west first; 2 = twins close east first.
     if (i === 0) {
       G.targetSite = 'tambang'; G.triageWaited = ['ani', 'budi'];
-      G.decisions.push('Triage: flew far west for critical Joko first; the twins waited.');
+      G.decisions.push('Fork: took the short rough mine line first; harbour stamps waited.');
     } else if (i === 1) {
       G.targetSite = 'pelabuhan'; G.triageWaited = ['joko'];
-      G.decisions.push('Triage: took the stable twins first; Joko waited at the mine.');
+      G.decisions.push('Fork: took the long clean harbour line first; mine bonus waited.');
     } else return;
     G.triageChosen = true;
     // The other site is flown as the second half of sortie 2.
@@ -285,7 +286,7 @@ function update(dt) {
   if (!G.onGround || G.throttle > 0.1) G.fuelMin -= burn;
   if (G.fuelMin <= 0) {
     G.fuelMin = 0; G.throttle = 0;
-    G.message = 'TANK DRY — GLIDE HER HOME, SARI'; G.messageT = 4;
+    G.message = 'TANK DRY — GLIDE HER HOME, RAKA'; G.messageT = 4;
   }
   checkObjectives(dt);
   if (audio && !muted) {
@@ -318,13 +319,13 @@ function deliverPatients() {
     p.state = 'delivered'; G.sortieHome++;
     G.score += 400 + Math.round(p.vitals) * 6 + (setCount('HANDS') >= 2 ? 150 : 0);
   }
-  G.message = `${aboard.map(p => p.name.split(',')[0]).join(' + ').toUpperCase()} HOME — STRIP 09`;
+  G.message = `LEG BANKED — STRIP 09, CROWD ON ITS FEET`;
   G.messageT = 6; blip(1175, 0.25);
   // Sortie 2 has two sites: after first delivery, fly the second.
   if (sortie().triage && G.triageSecond) {
     G.targetSite = G.triageSecond; G.triageSecond = null;
     G.phase = 'out'; buildRingChain(); updateObjective();
-    G.radio = 'One more pickup on this sortie, Captain. The board remembers who waited.';
+    G.radio = 'One more line on this leg. The split board remembers your choice.';
     return;
   }
   finishSortie();
@@ -335,7 +336,7 @@ function finishSortie() {
     n: s.n, title: s.title, home: G.sortieHome,
     minutes: G.sortieMinutes, fuel: G.sortieStartFuel - G.fuelMin,
   });
-  if (s.n === 5) {
+  if (s.n === 6) {
     G.finished = true;
     if (deliveredCount() === 9) earnFeat('all9');
     if (G.fuelMin < 2) earnFeat('bingo');
@@ -368,8 +369,8 @@ function checkObjectives(dt) {
         loadPatients(G.targetSite);
       } else if (dist2d < 160 && heightAbove < 170) {
         G.message = G.speed >= maxLoadSpeed
-          ? `TOO FAST TO LOAD — SLOW UNDER ${maxLoadSpeed} KT`
-          : 'LOWER — WINCH CREW IS WAITING'; G.messageT = 1.2;
+          ? `TOO FAST TO STAMP — SLOW UNDER ${maxLoadSpeed} KT`
+          : 'LOWER — STAMP CREW IS WAITING'; G.messageT = 1.2;
       }
     }
   }
@@ -378,7 +379,7 @@ function loadPatients(siteKey) {
   const waiting = G.patients.filter(p => p.state === 'waiting' && p.site === siteKey);
   if (!waiting.length) { G.phase = 'home'; updateObjective(); return; }
   for (const p of waiting) { p.state = 'aboard'; G.score += 120; }
-  G.message = `LOADED: ${waiting.map(p => p.name).join(' + ').toUpperCase()}`;
+  G.message = `STAMPED: ${waiting.map(p => p.name).join(' + ').toUpperCase()}`;
   G.messageT = 5; blip(1046, 0.2);
   G.phase = 'home'; updateObjective();
 }
@@ -476,16 +477,16 @@ function drawOverlay(ti) {
     score: G.score, delivered: deliveredCount(), aboard: aboardList().length,
   });
   if (G.mode === 'triage') {
-    drawChoice(hctx, W, H, 'THE TRIAGE BOARD — SORTIE 2',
-      'One tank, ash rising. Joko (vitals 41, falling fast) is far west at Tambang Belerang. Ani + Budi (stable) are close east at Pelabuhan Tua. Whoever waits keeps falling — and the board remembers.',
+    drawChoice(hctx, W, H, 'THE FORK — LEG 2',
+      'One tank, storm rising. The sulphur mine line is short, rough and rich in bonus. The harbour line is long, clean and safe. Both stamps decay while you fly the other.',
       [
-        { tag: 'CRITICAL FIRST · FAR WEST', name: 'Joko, 38 — sulphur burns', color: '#ff5a5a',
-          desc: 'Long leg into the ash. The twins wait at the harbour, vitals falling slowly. Hard choice, right call?' },
-        { tag: 'STABLE FIRST · CLOSE EAST', name: 'Ani + Budi, 7 — fever twins', color: '#7cffb2',
-          desc: 'Short hop, two patients home fast, fuel saved. Joko waits alone at the mine, falling 5.2/min.' },
+        { tag: 'SHORT + ROUGH · FAR WEST', name: 'Sulphur Mine line', color: '#ff5a5a',
+          desc: 'Tight gates over the mine, big bonus stamp, turbulence. The harbour stamp decays while you fly it.' },
+        { tag: 'LONG + CLEAN · CLOSE EAST', name: 'Harbour line', color: '#7cffb2',
+          desc: 'Clean gates over the harbour, two stamps, fuel saved. The mine bonus decays fast.' },
       ]);
   } else if (G.mode === 'refit' && G.refitOptions) {
-    drawChoice(hctx, W, H, `REFIT — BEFORE SORTIE ${G.sortieIdx + 2}`,
+    drawChoice(hctx, W, H, `REFIT — BEFORE LEG ${G.sortieIdx + 2}`,
       `Ground crew has ${fmtFuel(G.fuelMin)} of fuel to work around. Pick 1 of 3. Owned: ${G.ownedRefits.join(', ') || 'none'}. Pair a set (EYES/LEGS/HANDS) for its bonus.`,
       G.refitOptions.map(r => ({
         tag: `${r.rarity} · ${r.set} SET`, name: r.name, desc: r.desc,
@@ -521,15 +522,15 @@ function stageShot(name) {
     G.roll = 0.42; G.pitch = 0.08; G.speed = 96; G.throttle = 0.82; G.vy = -3;
     buildRingChain(); G.ringIdx = 3;
     G.rings[3] = G.pos.clone().add(new THREE.Vector3(Math.sin(G.yaw) * 330, -28, Math.cos(G.yaw) * 330));
-    G.message = 'ASH 66% — SEARCHLIGHT ON, PAD AHEAD'; G.messageT = 99;
-    G.radio = 'Dewi is in labour at Watu Geni. Ash front is closing, Sari.';
+    G.message = 'GATE 4/5 — WATU GENI LOW PASS'; G.messageT = 99;
+    G.radio = 'Watu Geni rooftops below the gates. Keep it tidy, Raka.';
     updateObjective();
     camera.position.copy(G.pos).add(new THREE.Vector3(-Math.sin(G.yaw) * 46, 13, -Math.cos(G.yaw) * 46));
   } else if (name === 'triage') {
     G.sortieIdx = 1; G.mode = 'triage'; G.fuelMin = 29.6; G.score = 1640;
     G.patients[0].state = 'delivered'; G.patients[1].state = 'delivered';
     G.pos = new THREE.Vector3(-320, 430, 640); G.yaw = -0.7; G.roll = 0.3;
-    G.speed = 88; G.throttle = 0.7; G.objective = 'TRIAGE: who flies first? Press 1 or 2';
+    G.speed = 88; G.throttle = 0.7; G.objective = 'THE FORK: which line? Press 1 or 2';
     camera.position.copy(G.pos).add(new THREE.Vector3(30, 16, 52));
   } else if (name === 'play') {
     // Final approach: sortie 5, BINGO fuel, PAPI + runway lights ahead.
@@ -540,22 +541,22 @@ function stageShot(name) {
     const rw = SITES.runway;
     G.pos = new THREE.Vector3(rw.x + 26, world.rwY + 175, rw.z + 560);
     G.yaw = Math.PI; G.roll = -0.12; G.pitch = -0.05; G.speed = 71; G.throttle = 0.34; G.vy = -4.2;
-    G.message = 'BINGO FUEL — MAYA ABOARD, STRIP 09 AHEAD'; G.messageT = 99;
-    G.radio = 'You came back through that? Kutilang, you beautiful stubborn bird.';
+    G.message = 'BINGO FUEL — FINAL APPROACH, STRIP 09 AHEAD'; G.messageT = 99;
+    G.radio = 'Through the storm front! Now land it like a champion.';
     updateObjective();
     camera.position.copy(G.pos).add(new THREE.Vector3(4, 13, 48));
   } else if (name === 'debrief') {
-    G.sortieIdx = 4; G.mode = 'debrief'; G.finished = true;
+    G.sortieIdx = 5; G.mode = 'debrief'; G.finished = true;
     G.fuelMin = 4.3; G.airframe = 81; G.score = 9640;
     G.patients.forEach(p => { p.state = 'delivered'; });
     G.sortieLog = SORTIES.map((s, i) => ({
-      n: s.n, title: s.title, home: [2, 3, 1, 2, 1][i],
-      minutes: [5.4, 8.9, 6.2, 7.8, 6.1][i], fuel: [4.8, 8.1, 5.6, 7.4, 6.8][i],
+      n: s.n, title: s.title, home: [2, 3, 1, 2, 1, 0][i],
+      minutes: [5.4, 8.9, 6.2, 7.8, 6.1, 4.9][i], fuel: [4.8, 8.1, 5.6, 7.4, 6.8, 4.2][i],
     }));
     G.decisions = [
-      'Triage: flew far west for critical Joko first; the twins waited — and lived.',
-      'Refit: Searchlight Array (RARE, EYES).',
-      'Refit: Ash Filter Kit (EPIC, EYES). EYES set: ash visibility penalty halved.',
+      'Fork: took the short rough mine line first; harbour stamps still paid out.',
+      'Refit: Gate Beacon Array (RARE, EYES).',
+      'Refit: Storm Filter Kit (EPIC, EYES). EYES set: storm visibility penalty halved.',
     ];
     G.feats.forEach((f, i) => { f.earned = i !== 5; });
     G.pos = new THREE.Vector3(SITES.runway.x + 90, world.rwY + 8, SITES.runway.z - 60);

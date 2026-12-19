@@ -1,6 +1,6 @@
-// ASHLINE MEDEVAC — Pulau Semberani at night: displaced island terrain,
-// Mount Laras with a lava throat, sea, lit runway, village lights, ashfall,
-// pickup pads and the medevac bush plane PK-ASH "Kutilang".
+// NUSANTARA AIR RALLY — Pulau Semberani at dawn: displaced island terrain,
+// Mount Laras with a lava throat, sea, lit runway, villages, forest, clouds,
+// checkpoint pads and the rally plane PK-RAL "Garuda Muda".
 import * as THREE from 'three';
 import { SITES } from './campaign.js';
 
@@ -232,7 +232,7 @@ export function buildWorld(scene) {
   return { pads, papi, ash, lava, plume, lavaLight, rwY };
 }
 
-// PK-ASH "Kutilang": high-wing medevac bush plane, red cross, searchlight.
+// PK-RAL "Garuda Muda": high-wing rally plane, racing stripes, gate beacon.
 export function buildPlane() {
   const plane = new THREE.Group();
   const white = new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.45, metalness: 0.15 });
