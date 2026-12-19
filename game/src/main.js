@@ -482,6 +482,8 @@ function drawOverlay(ti) {
     targetDist: ti.dist, targetLabel: ti.label, targetArrow: ti.arrow,
     message: G.messageT > 0 ? G.message : '', radio: G.mode === 'fly' ? G.radio : '',
     score: G.score, delivered: deliveredCount(), aboard: aboardList().length,
+    ringIdx: G.ringIdx, ringsTotal: G.rings.length, throttle: G.throttle,
+    split: G.ringIdx > 0 ? '-1.8s vs Sinta' : 'Sinta 2:41 to beat',
   });
   if (G.mode === 'triage') {
     drawChoice(hctx, W, H, 'THE FORK — LEG 2',

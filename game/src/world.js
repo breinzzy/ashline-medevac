@@ -56,8 +56,18 @@ export function buildWorld(scene) {
   // Sea
   const sea = new THREE.Mesh(
     new THREE.CircleGeometry(5600, 48),
-    new THREE.MeshStandardMaterial({ color: 0x1e7a9e, roughness: 0.32, metalness: 0.55 }));
+    new THREE.MeshStandardMaterial({ color: 0x1b8fb4, roughness: 0.22, metalness: 0.45 }));
   sea.rotation.x = -Math.PI / 2; sea.position.y = 2; scene.add(sea);
+
+  const foam = new THREE.Mesh(new THREE.RingGeometry(1180, 1420, 64),
+    new THREE.MeshBasicMaterial({ color: 0xbfeef2, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+  foam.rotation.x = -Math.PI / 2; foam.position.y = 3.5; scene.add(foam);
+  // Distant sister islands on the horizon.
+  for (const [ix, iz, ir, ih] of [[-2600, -1900, 620, 300], [2900, -1400, 520, 240], [2400, 2300, 700, 260], [-2800, 1700, 480, 200]]) {
+    const isl = new THREE.Mesh(new THREE.ConeGeometry(ir, ih, 24),
+      new THREE.MeshStandardMaterial({ color: 0x4d7d5a, roughness: 1, flatShading: true }));
+    isl.position.set(ix, ih / 2 - 30, iz); scene.add(isl);
+  }
 
   // Island terrain with ash-darkened vertex colours.
   const SIZE = 3400, SEG = 150;
@@ -65,16 +75,24 @@ export function buildWorld(scene) {
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const cLow = new THREE.Color(0x3f8a44), cMid = new THREE.Color(0x7aa653),
-        cAsh = new THREE.Color(0x9a8d7d), cRock = new THREE.Color(0x7d746c), tmp = new THREE.Color();
+  const cSand = new THREE.Color(0xe3cf9e), cLow = new THREE.Color(0x3e8f47),
+        cMid = new THREE.Color(0x74b657), cDry = new THREE.Color(0xb5b06a),
+        cAsh = new THREE.Color(0x9a8d7d), cRock = new THREE.Color(0x6f655c),
+        cPeak = new THREE.Color(0x8d8378), tmp = new THREE.Color();
+  const noise = (x, z) => 0.5 + 0.5 * Math.sin(x * 0.011 + Math.sin(z * 0.017) * 2.4) * Math.cos(z * 0.009 + Math.sin(x * 0.013) * 2.1);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i), h = terrainHeight(x, z);
     pos.setY(i, h);
     const vd = Math.hypot(x - VOLCANO.x, z - VOLCANO.z);
-    tmp.copy(h < 60 ? cLow : h < 240 ? cMid : cRock);
-    if (vd < 700) tmp.lerp(cAsh, 0.75 * (1 - vd / 700));
-    if (h < 14) tmp.set(0x8a7a56);
-    colors.set([tmp.r, tmp.g, tmp.b], i * 3);
+    const slope = Math.abs(terrainHeight(x + 26, z) - h) + Math.abs(terrainHeight(x, z + 26) - h);
+    if (h < 16) tmp.copy(cSand);
+    else if (h < 130) tmp.copy(cLow).lerp(cMid, noise(x, z) * 0.7);
+    else if (h < 300) tmp.copy(cMid).lerp(cDry, noise(z, x) * 0.55);
+    else tmp.copy(cRock).lerp(cPeak, Math.min(1, (h - 300) / 260));
+    if (slope > 26) tmp.lerp(cRock, Math.min(0.8, (slope - 26) / 60));
+    if (vd < 640) tmp.lerp(cAsh, 0.72 * (1 - vd / 640));
+    const shade = 0.92 + noise(x * 2.7, z * 2.7) * 0.16;
+    colors.set([tmp.r * shade, tmp.g * shade, tmp.b * shade], i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
@@ -225,7 +243,9 @@ export function buildWorld(scene) {
     dummy.position.set(x, h + 20, z);
     dummy.scale.setScalar(0.8 + Math.random() * 0.9);
     dummy.rotation.y = Math.random() * Math.PI;
-    dummy.updateMatrix(); trees.setMatrixAt(placed++, dummy.matrix);
+    dummy.updateMatrix(); trees.setMatrixAt(placed, dummy.matrix);
+    trees.setColorAt(placed, new THREE.Color().setHSL(0.33 + Math.random() * 0.05, 0.52, 0.2 + Math.random() * 0.14));
+    placed++;
   }
   trees.count = placed; scene.add(trees);
 
@@ -244,6 +264,11 @@ export function buildPlane() {
   nose.position.z = -8.4; nose.scale.z = 0.8; plane.add(nose);
   const cabin = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.6, 6.5), dark);
   cabin.position.set(0, 1.7, -2.6); plane.add(cabin);
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(2.15, 14, 10),
+    new THREE.MeshStandardMaterial({ color: 0x9fd4e8, roughness: 0.12, metalness: 0.55, transparent: true, opacity: 0.85 }));
+  canopy.position.set(0, 2.5, -3.6); canopy.scale.set(0.92, 0.72, 1.5); plane.add(canopy);
+  const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.4, 12), red);
+  spinner.rotation.x = -Math.PI / 2; spinner.position.z = -10.6; plane.add(spinner);
   const wing = new THREE.Mesh(new THREE.BoxGeometry(26, 0.55, 4.4), white);
   wing.position.set(0, 3.1, -2.2); plane.add(wing);
   for (const side of [-1, 1]) {

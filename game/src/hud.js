@@ -26,47 +26,104 @@ export const fmtFuel = (min) => {
 export function drawHud(ctx, W, H, g) {
   ctx.clearRect(0, 0, W, H);
   ctx.textBaseline = 'alphabetic';
+  const MONO = 'ui-monospace,Menlo,Consolas,monospace';
 
-  // Top strip: sortie + objective.
-  panel(ctx, W / 2 - 400, 12, 800, 58);
+  // Top strip: rally + leg + objective, one aligned block.
+  panel(ctx, W / 2 - 420, 10, 840, 56);
   ctx.textAlign = 'center';
   ctx.fillStyle = INK; ctx.font = 'bold 19px system-ui';
-  ctx.fillText(`NUSANTARA AIR RALLY · LEG ${g.sortie.n}/6 — ${g.sortie.title}`, W / 2, 38);
-  ctx.fillStyle = CYAN; ctx.font = '15px system-ui';
-  ctx.fillText(g.objective, W / 2, 60);
+  ctx.fillText(`NUSANTARA AIR RALLY · LEG ${g.sortie.n}/6 — ${g.sortie.title}`, W / 2, 35);
+  ctx.fillStyle = CYAN; ctx.font = '14px system-ui';
+  ctx.fillText(g.objective, W / 2, 56);
   ctx.textAlign = 'left';
 
-  // Left: instruments.
-  panel(ctx, 14, 84, 238, 252, 'PK-RAL "GARUDA MUDA" · INSTRUMENTS');
+  // Left column: instruments (label col x=28, value col right-aligned x=238).
+  panel(ctx, 14, 78, 252, 238, 'PK-RAL · INSTRUMENTS');
   const rows = [
     ['ALT', `${Math.round(g.altFt)} ft`, g.altFt < 220 ? RED : INK],
     ['SPD', `${Math.round(g.speedKt)} kt`, g.speedKt < 62 ? RED : INK],
     ['HDG', `${String(Math.round(g.heading)).padStart(3, '0')}°`, INK],
     ['V/S', `${g.vsFpm > 0 ? '+' : ''}${Math.round(g.vsFpm)} fpm`, Math.abs(g.vsFpm) > 900 ? RED : INK],
-    ['WIND', `${g.sortie.wind} kt storm shear`, AMBER],
+    ['WIND', `${g.sortie.wind} kt shear`, AMBER],
     ['STORM', `${Math.round(g.ash * 100)}% front`, g.ash > 0.6 ? RED : AMBER],
     ['AIRFRAME', `${Math.round(g.airframe)}%`, g.airframe < 55 ? RED : GREEN],
   ];
-  ctx.font = 'bold 17px ui-monospace,monospace';
+  ctx.font = `bold 16px ${MONO}`;
   rows.forEach(([k, v, c], i) => {
-    ctx.fillStyle = CYAN; ctx.fillText(k, 28, 132 + i * 27);
-    ctx.fillStyle = c; ctx.fillText(v, 118, 132 + i * 27);
+    const y = 124 + i * 26;
+    ctx.textAlign = 'left'; ctx.fillStyle = CYAN; ctx.fillText(k, 28, y);
+    ctx.textAlign = 'right'; ctx.fillStyle = c; ctx.fillText(v, 252, y);
+    if (i < rows.length - 1) {
+      ctx.fillStyle = 'rgba(143,216,255,0.14)'; ctx.fillRect(28, y + 7, 224, 1);
+    }
   });
-  // Artificial horizon mini.
-  ctx.save();
-  ctx.beginPath(); ctx.arc(120, 306, 0, 0, 0); ctx.restore();
+  ctx.textAlign = 'left';
 
-  // Fuel gauge with BINGO line.
-  panel(ctx, 14, 348, 238, 96, 'FUEL — ONE TANK, 37:00');
-  ctx.font = 'bold 30px ui-monospace,monospace';
+  // Left column: fuel + throttle, same grid.
+  panel(ctx, 14, 328, 252, 118, 'FUEL — ONE TANK, 37:00');
+  ctx.font = `bold 30px ${MONO}`;
   ctx.fillStyle = g.fuelMin < 5 ? RED : g.fuelMin < 10 ? AMBER : GREEN;
-  ctx.fillText(fmtFuel(g.fuelMin), 28, 398);
-  bar(ctx, 28, 410, 210, g.fuelMin / 37, g.fuelMin < 5 ? RED : AMBER);
-  ctx.fillStyle = RED; ctx.fillRect(28 + 210 * (5 / 37), 406, 2, 17);
-  ctx.font = 'bold 12px system-ui'; ctx.fillText('BINGO 5:00', 66, 438);
-  if (g.fuelMin < 5) {
-    ctx.fillStyle = RED; ctx.font = 'bold 16px system-ui';
-    if (Math.floor(performance.now() / 450) % 2 === 0) ctx.fillText('⚠ BINGO FUEL', 118, 398);
+  ctx.fillText(fmtFuel(g.fuelMin), 28, 380);
+  ctx.textAlign = 'right'; ctx.fillStyle = CYAN; ctx.font = `bold 13px ${MONO}`;
+  ctx.fillText(`THR ${Math.round((g.throttle || 0) * 100)}%`, 252, 380);
+  ctx.textAlign = 'left';
+  bar(ctx, 28, 392, 224, g.fuelMin / 37, g.fuelMin < 5 ? RED : AMBER);
+  ctx.fillStyle = RED; ctx.fillRect(28 + 224 * (5 / 37), 388, 2, 17);
+  ctx.font = 'bold 11px system-ui'; ctx.fillText('BINGO 5:00', 28, 422);
+  bar(ctx, 28, 428, 224, g.throttle || 0, GREEN);
+
+  // Right column: race board — gates, stamps, split, score. Same grid.
+  const RX = W - 266;
+  panel(ctx, RX, 78, 252, 238, 'RACE BOARD · RAKA #7');
+  ctx.font = `bold 16px ${MONO}`;
+  const race = [
+    ['LEG', `${g.sortie.n} / 6`, INK],
+    ['GATE', `${Math.min((g.ringIdx || 0) + 1, g.ringsTotal || 0)} / ${g.ringsTotal || 0}`, GREEN],
+    ['STAMPS', `${g.delivered} / 9`, INK],
+    ['SPLIT', g.split || '—', AMBER],
+    ['SCORE', `${g.score}`, INK],
+  ];
+  race.forEach(([k, v, c], i) => {
+    const y = 124 + i * 26;
+    ctx.textAlign = 'left'; ctx.fillStyle = CYAN; ctx.fillText(k, RX + 14, y);
+    ctx.textAlign = 'right'; ctx.fillStyle = c; ctx.fillText(v, RX + 238, y);
+    ctx.fillStyle = 'rgba(143,216,255,0.14)'; ctx.fillRect(RX + 14, y + 7, 224, 1);
+  });
+  // Gate pips: filled = threaded, ring = next.
+  ctx.textAlign = 'left'; ctx.fillStyle = CYAN; ctx.font = `bold 12px ${MONO}`;
+  ctx.fillText('GATES', RX + 14, 268);
+  for (let i = 0; i < (g.ringsTotal || 0); i++) {
+    const x = RX + 84 + i * 30, y = 262;
+    ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2);
+    if (i < (g.ringIdx || 0)) { ctx.fillStyle = GREEN; ctx.fill(); }
+    else if (i === (g.ringIdx || 0)) { ctx.strokeStyle = GREEN; ctx.lineWidth = 3; ctx.stroke(); }
+    else { ctx.strokeStyle = 'rgba(234,246,255,0.4)'; ctx.lineWidth = 2; ctx.stroke(); }
+  }
+  ctx.fillStyle = CYAN; ctx.fillText('STAMPS', RX + 14, 298);
+  (g.patients || []).forEach((p, i) => {
+    const x = RX + 84 + i * 19, y = 292;
+    ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2);
+    ctx.fillStyle = p.state === 'delivered' ? GREEN : p.state === 'aboard' ? AMBER : 'rgba(234,246,255,0.25)';
+    ctx.fill();
+  });
+
+  // Right column: minimap, island outline + sites + plane.
+  panel(ctx, RX, 328, 252, 118, 'PULAU SEMBERANI');
+  const mx = RX + 126, my = 400, ms = 0.038;
+  ctx.fillStyle = 'rgba(63,138,68,0.55)';
+  ctx.beginPath(); ctx.ellipse(mx, my, 46, 34, 0.4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ff6a22';
+  ctx.beginPath(); ctx.arc(mx - 8, my - 6, 4, 0, Math.PI * 2); ctx.fill();
+  for (const s of Object.values(SITES)) {
+    ctx.fillStyle = '#ffd27a';
+    ctx.fillRect(mx + s.x * ms - 2, my + s.z * ms - 2, 4, 4);
+  }
+  if (g.pos) {
+    const px = mx + g.pos.x * ms, py = my + g.pos.z * ms;
+    ctx.save(); ctx.translate(px, py); ctx.rotate(-(g.headingRad || 0) + Math.PI);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(5, 6); ctx.lineTo(-5, 6); ctx.closePath(); ctx.fill();
+    ctx.restore();
   }
 
   // Centre reticle + target cue.
@@ -76,28 +133,24 @@ export function drawHud(ctx, W, H, g) {
   ctx.moveTo(W / 2 - 44, H / 2); ctx.lineTo(W / 2 - 30, H / 2);
   ctx.moveTo(W / 2 + 30, H / 2); ctx.lineTo(W / 2 + 44, H / 2); ctx.stroke();
   if (g.targetDist != null) {
-    ctx.textAlign = 'center'; ctx.fillStyle = GREEN; ctx.font = 'bold 17px system-ui';
-    ctx.fillText(`${g.targetLabel} · ${Math.round(g.targetDist)} m ${g.targetArrow}`, W / 2, H / 2 + 58);
+    ctx.textAlign = 'center'; ctx.fillStyle = GREEN; ctx.font = 'bold 16px system-ui';
+    ctx.fillText(`${g.targetLabel} · ${Math.round(g.targetDist)} m ${g.targetArrow}`, W / 2, H / 2 + 56);
     ctx.textAlign = 'left';
   }
   if (g.message) {
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(5,13,26,0.8)';
-    const w = ctx.measureText(g.message).width + 90;
-    ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, H - 166, w, 44, 10); ctx.fill();
-    ctx.fillStyle = '#ffd9a0'; ctx.font = 'bold 19px system-ui';
-    ctx.fillText(g.message, W / 2, H - 137);
+    ctx.textAlign = 'center'; ctx.font = 'bold 18px system-ui';
+    const w = ctx.measureText(g.message).width + 64;
+    ctx.fillStyle = 'rgba(5,13,26,0.82)';
+    ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, H - 128, w, 42, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(143,216,255,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#ffd9a0';
+    ctx.fillText(g.message, W / 2, H - 101);
     ctx.textAlign = 'left';
   }
-  // Score + delivered.
-  panel(ctx, W / 2 - 190, H - 104, 380, 46);
-  ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.font = 'bold 19px system-ui';
-  ctx.fillText(`SCORE ${g.score} · STAMPS ${g.delivered}/9 · GATES CLEAN`, W / 2, H - 75);
-  ctx.textAlign = 'left';
   // Rules footer, printed on screen.
-  ctx.fillStyle = 'rgba(5,13,26,0.72)'; ctx.fillRect(0, H - 34, W, 34);
-  ctx.fillStyle = '#cfe6f7'; ctx.font = '14px system-ui'; ctx.textAlign = 'center';
-  ctx.fillText('WASD/arrows pitch+roll · Shift/Z throttle · thread every gate, slow low pass over the green pad to stamp · land Strip 09 · 1/2/3 line+refit · C camera · P pause · R restart leg', W / 2, H - 12);
+  ctx.fillStyle = 'rgba(5,13,26,0.78)'; ctx.fillRect(0, H - 34, W, 34);
+  ctx.fillStyle = '#cfe6f7'; ctx.font = '13.5px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText('WASD / arrows — pitch + roll   ·   Shift / Z — throttle   ·   thread every gate, slow low pass over the green pad to stamp   ·   land Strip 09   ·   1/2/3 line + refit   ·   C camera   ·   P pause   ·   R restart leg', W / 2, H - 12);
   ctx.textAlign = 'left';
 }
 
