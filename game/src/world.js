@@ -1,6 +1,6 @@
-// GARUDA GATE RUN — Pulau Semberani at dawn: displaced island terrain,
-// Mount Laras with a lava throat, sea, lit runway, villages, forest, clouds,
-// checkpoint pads and the rally plane PK-GGR "Rajawali".
+// ISLAND POST — Pulau Semberani at dawn: displaced island terrain,
+// Mount Damar with a lava throat, sea, lit runway, villages, forest, clouds,
+// checkpoint pads and the rally plane PK-POS "Merpati".
 import * as THREE from 'three';
 import { SITES } from './campaign.js';
 
@@ -253,7 +253,7 @@ export function buildWorld(scene) {
   return { pads, papi, ash, lava, plume, lavaLight, rwY };
 }
 
-// PK-GGR "Rajawali": high-wing rally plane, racing stripes, sky gate beacon.
+// PK-POS "Merpati": high-wing rally plane, racing stripes, drop ring beacon.
 export function buildPlane() {
   const plane = new THREE.Group();
   const white = new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.45, metalness: 0.15 });
@@ -268,6 +268,12 @@ export function buildPlane() {
   const canopy = new THREE.Mesh(new THREE.SphereGeometry(2.15, 14, 10),
     new THREE.MeshStandardMaterial({ color: 0x9fd4e8, roughness: 0.12, metalness: 0.55, transparent: true, opacity: 0.85 }));
   canopy.position.set(0, 2.5, -3.6); canopy.scale.set(0.92, 0.72, 1.5); plane.add(canopy);
+  for (const side of [-1, 1]) {
+    const float_ = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.6, 13, 10), red);
+    float_.rotation.x = Math.PI / 2; float_.position.set(side * 3.1, -5.6, -1.5); plane.add(float_);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 3.4, 6), dark);
+    leg.position.set(side * 3.1, -3.9, -3.2); plane.add(leg);
+  }
   const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.4, 12), red);
   spinner.rotation.x = -Math.PI / 2; spinner.position.z = -10.6; plane.add(spinner);
   const wing = new THREE.Mesh(new THREE.BoxGeometry(26, 0.55, 4.4), white);

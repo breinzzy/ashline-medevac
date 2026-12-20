@@ -1,6 +1,6 @@
-// GARUDA GATE RUN — clean racing HUD: flight instruments, fuel and
-// BINGO state, sky gate objective, split/pit crew boards, and the black-box
-// telemetry. Rules are printed on screen, always.
+// ISLAND POST — clean racing HUD: flight instruments, fuel and
+// BINGO state, drop ring objective, split/upgrade boards, and the logbook
+// logbook. Rules are printed on screen, always.
 import { SITES, gradeFor } from './campaign.js';
 
 const INK = '#eaf6ff', AMBER = '#ffb37a', GREEN = '#7cffb2', RED = '#ff5a5a', CYAN = '#8fd8ff';
@@ -28,17 +28,17 @@ export function drawHud(ctx, W, H, g) {
   ctx.textBaseline = 'alphabetic';
   const MONO = 'ui-monospace,Menlo,Consolas,monospace';
 
-  // Top strip: rally + course + objective, one aligned block.
+  // Top strip: rally + route + objective, one aligned block.
   panel(ctx, W / 2 - 420, 10, 840, 56);
   ctx.textAlign = 'center';
   ctx.fillStyle = INK; ctx.font = 'bold 19px system-ui';
-  ctx.fillText(`GARUDA GATE RUN · COURSE ${g.sortie.n}/6 — ${g.sortie.title}`, W / 2, 35);
+  ctx.fillText(`ISLAND POST · ROUTE ${g.sortie.n}/6 — ${g.sortie.title}`, W / 2, 35);
   ctx.fillStyle = CYAN; ctx.font = '14px system-ui';
   ctx.fillText(g.objective, W / 2, 56);
   ctx.textAlign = 'left';
 
   // Left column: instruments (label col x=28, value col right-aligned x=238).
-  panel(ctx, 14, 78, 252, 238, 'PK-GGR · FLIGHT DECK');
+  panel(ctx, 14, 78, 252, 238, 'PK-POS · COCKPIT');
   const rows = [
     ['ALT', `${Math.round(g.altFt)} ft`, g.altFt < 220 ? RED : INK],
     ['SPD', `${Math.round(g.speedKt)} kt`, g.speedKt < 62 ? RED : INK],
@@ -46,7 +46,7 @@ export function drawHud(ctx, W, H, g) {
     ['V/S', `${g.vsFpm > 0 ? '+' : ''}${Math.round(g.vsFpm)} fpm`, Math.abs(g.vsFpm) > 900 ? RED : INK],
     ['WIND', `${g.sortie.wind} kt shear`, AMBER],
     ['FRONT', `${Math.round(g.ash * 100)}% wall`, g.ash > 0.6 ? RED : AMBER],
-    ['HULL', `${Math.round(g.airframe)}%`, g.airframe < 55 ? RED : GREEN],
+    ['AIRFRAME', `${Math.round(g.airframe)}%`, g.airframe < 55 ? RED : GREEN],
   ];
   ctx.font = `bold 16px ${MONO}`;
   rows.forEach(([k, v, c], i) => {
@@ -60,7 +60,7 @@ export function drawHud(ctx, W, H, g) {
   ctx.textAlign = 'left';
 
   // Left column: fuel + throttle, same grid.
-  panel(ctx, 14, 328, 252, 118, 'AVGAS — SINGLE TANK 37:00');
+  panel(ctx, 14, 328, 252, 118, 'FUEL — ONE TANK, 37:00');
   ctx.font = `bold 30px ${MONO}`;
   ctx.fillStyle = g.fuelMin < 5 ? RED : g.fuelMin < 10 ? AMBER : GREEN;
   ctx.fillText(fmtFuel(g.fuelMin), 28, 380);
@@ -69,18 +69,18 @@ export function drawHud(ctx, W, H, g) {
   ctx.textAlign = 'left';
   bar(ctx, 28, 392, 224, g.fuelMin / 37, g.fuelMin < 5 ? RED : AMBER);
   ctx.fillStyle = RED; ctx.fillRect(28 + 224 * (5 / 37), 388, 2, 17);
-  ctx.font = 'bold 11px system-ui'; ctx.fillText('RESERVE 5:00', 28, 422);
+  ctx.font = 'bold 11px system-ui'; ctx.fillText('BINGO 5:00', 28, 422);
   bar(ctx, 28, 428, 224, g.throttle || 0, GREEN);
 
-  // Right column: race board — sky gates, seals, delta, score. Same grid.
+  // Right column: race board — drop rings, parcels, schedule, score. Same grid.
   const RX = W - 266;
-  panel(ctx, RX, 78, 252, 238, 'TIMING TOWER · BIMA #3');
+  panel(ctx, RX, 78, 252, 238, 'POST OFFICE · NIA · POST');
   ctx.font = `bold 16px ${MONO}`;
   const race = [
-    ['COURSE', `${g.sortie.n} / 6`, INK],
-    ['GATES', `${Math.min((g.ringIdx || 0) + 1, g.ringsTotal || 0)} / ${g.ringsTotal || 0}`, GREEN],
-    ['SEALS', `${g.delivered} / 9`, INK],
-    ['DELTA', g.delta || '—', AMBER],
+    ['ROUTE', `${g.sortie.n} / 6`, INK],
+    ['RINGS', `${Math.min((g.ringIdx || 0) + 1, g.ringsTotal || 0)} / ${g.ringsTotal || 0}`, GREEN],
+    ['PARCELS', `${g.delivered} / 9`, INK],
+    ['SCHEDULE', g.schedule || '—', AMBER],
     ['SCORE', `${g.score}`, INK],
   ];
   race.forEach(([k, v, c], i) => {
@@ -91,7 +91,7 @@ export function drawHud(ctx, W, H, g) {
   });
   // Sky gate pips: filled = threaded, ring = next.
   ctx.textAlign = 'left'; ctx.fillStyle = CYAN; ctx.font = `bold 12px ${MONO}`;
-  ctx.fillText('GATES', RX + 14, 268);
+  ctx.fillText('RINGS', RX + 14, 268);
   for (let i = 0; i < (g.ringsTotal || 0); i++) {
     const x = RX + 84 + i * 30, y = 262;
     ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2);
@@ -99,7 +99,7 @@ export function drawHud(ctx, W, H, g) {
     else if (i === (g.ringIdx || 0)) { ctx.strokeStyle = GREEN; ctx.lineWidth = 3; ctx.stroke(); }
     else { ctx.strokeStyle = 'rgba(234,246,255,0.4)'; ctx.lineWidth = 2; ctx.stroke(); }
   }
-  ctx.fillStyle = CYAN; ctx.fillText('SEALS', RX + 14, 298);
+  ctx.fillStyle = CYAN; ctx.fillText('PARCELS', RX + 14, 298);
   (g.patients || []).forEach((p, i) => {
     const x = RX + 84 + i * 19, y = 292;
     ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2);
@@ -108,7 +108,7 @@ export function drawHud(ctx, W, H, g) {
   });
 
   // Right column: minimap, island outline + sites + plane.
-  panel(ctx, RX, 328, 252, 118, 'COURSE MAP · SEMBERANI');
+  panel(ctx, RX, 328, 252, 118, 'CHART · SEMBERANI');
   const mx = RX + 126, my = 400, ms = 0.038;
   ctx.fillStyle = 'rgba(63,138,68,0.55)';
   ctx.beginPath(); ctx.ellipse(mx, my, 46, 34, 0.4, 0, Math.PI * 2); ctx.fill();
@@ -150,12 +150,12 @@ export function drawHud(ctx, W, H, g) {
   // Rules footer, printed on screen.
   ctx.fillStyle = 'rgba(5,13,26,0.78)'; ctx.fillRect(0, H - 34, W, 34);
   ctx.fillStyle = '#cfe6f7'; ctx.font = '13.5px system-ui'; ctx.textAlign = 'center';
-  ctx.fillText('WASD/arrows pitch+roll · Shift/Z throttle · fly every sky gate, skim the pad to seal · land Strip 09 · 1/2/3 line+pit crew · C view · P hold · R restart', W / 2, H - 12);
+  ctx.fillText('WASD/arrows pitch+roll · Shift/Z throttle · fly every drop ring, skim the pad to deliver · land Strip 09 · 1/2/3 route+upgrade · C view · P hold · R restart', W / 2, H - 12);
   ctx.textAlign = 'left';
 }
 
 function wrap(ctx, text, x, y, maxW, lh) {
-  const words = text.delta(' '); let line = '', yy = y;
+  const words = text.schedule(' '); let line = '', yy = y;
   for (const w of words) {
     if (ctx.measureText(line + w).width > maxW) { ctx.fillText(line, x, yy); line = ''; yy += lh; }
     line += w + ' ';
@@ -163,7 +163,7 @@ function wrap(ctx, text, x, y, maxW, lh) {
   ctx.fillText(line, x, yy);
 }
 
-// Fork / pit crew choice board (pick 1 of 2-3, consequences printed).
+// Fork / upgrade choice board (pick 1 of 2-3, consequences printed).
 export function drawChoice(ctx, W, H, title, sub, options) {
   ctx.fillStyle = 'rgba(3,8,18,0.62)'; ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center';
@@ -187,7 +187,7 @@ export function drawChoice(ctx, W, H, title, sub, options) {
   ctx.textAlign = 'left';
 }
 function wrapCenter(ctx, text, cx, y, maxW, lh) {
-  const words = text.delta(' '); let line = '', yy = y;
+  const words = text.schedule(' '); let line = '', yy = y;
   for (const w of words) {
     if (ctx.measureText(line + w).width > maxW) { ctx.fillText(line, cx, yy); line = ''; yy += lh; }
     line += w + ' ';
@@ -195,20 +195,20 @@ function wrapCenter(ctx, text, cx, y, maxW, lh) {
   ctx.fillText(line, cx, yy);
 }
 
-// Black-box telemetry: per-course bars, seals, feats, grade.
+// Black-box logbook: per-route bars, parcels, feats, grade.
 export function drawDebrief(ctx, W, H, g) {
   ctx.fillStyle = 'rgba(3,8,18,0.66)'; ctx.fillRect(0, 0, W, H);
   const x = W / 2 - 470, y = 56, w = 940, h = H - 112;
   panel(ctx, x, y, w, h);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffd9a0'; ctx.font = 'bold 38px Georgia,serif';
-  ctx.fillText(g.finished ? 'BLACK BOX — FINAL TELEMETRY' : `COURSE ${g.sortie.n} TELEMETRY`, W / 2, y + 52);
+  ctx.fillText(g.finished ? 'LOGBOOK — FINAL LOGBOOK' : `ROUTE ${g.sortie.n} LOGBOOK`, W / 2, y + 52);
   ctx.fillStyle = CYAN; ctx.font = '16px system-ui';
-  ctx.fillText(`${g.pilot} · PK-GGR "Rajawali" · Pulau Semberani · seed ${g.seed} · fuel left ${fmtFuel(g.fuelMin)} · airframe ${Math.round(g.airframe)}%`, W / 2, y + 80);
+  ctx.fillText(`${g.pilot} · PK-POS "Merpati" · Pulau Semberani · seed ${g.seed} · fuel left ${fmtFuel(g.fuelMin)} · airframe ${Math.round(g.airframe)}%`, W / 2, y + 80);
   ctx.textAlign = 'left';
   // Per-sortie bars.
   ctx.fillStyle = AMBER; ctx.font = 'bold 15px system-ui';
-  ctx.fillText('COURSES — SEALS / TIME / FUEL BURNED', x + 36, y + 122);
+  ctx.fillText('ROUTES — PARCELS / TIME / FUEL BURNED', x + 36, y + 122);
   g.sortieLog.forEach((s, i) => {
     const yy = y + 146 + i * 36;
     ctx.fillStyle = INK; ctx.font = 'bold 15px system-ui';
@@ -220,7 +220,7 @@ export function drawDebrief(ctx, W, H, g) {
   // Patients + decisions.
   const py = y + 146 + 5 * 36 + 14;
   ctx.fillStyle = AMBER; ctx.font = 'bold 15px system-ui';
-  ctx.fillText('CHECKPOINT SEALS & THE LINES YOU CHOSE', x + 36, py);
+  ctx.fillText('CHECKPOINT PARCELS & THE LINES YOU CHOSE', x + 36, py);
   ctx.font = '15px system-ui';
   g.patients.forEach((p, i) => {
     const col = i < 5 ? 0 : 1, row = i % 5;
@@ -245,6 +245,6 @@ export function drawDebrief(ctx, W, H, g) {
   ctx.fillStyle = '#ffd9a0'; ctx.font = 'bold 64px Georgia,serif';
   ctx.fillText(gradeFor(g.score, g.delivered), x + w - 44, fy + 44);
   ctx.textAlign = 'center'; ctx.fillStyle = GREEN; ctx.font = 'bold 19px system-ui';
-  ctx.fillText(g.finished ? 'PRESS ENTER — RACE THE RALLY AGAIN' : 'PRESS ENTER — PIT CREW, THEN NEXT LEG', W / 2, y + 104);
+  ctx.fillText(g.finished ? 'PRESS ENTER — RACE THE RALLY AGAIN' : 'PRESS ENTER — UPGRADE, THEN NEXT LEG', W / 2, y + 104);
   ctx.textAlign = 'left';
 }
