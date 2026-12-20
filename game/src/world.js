@@ -1,6 +1,6 @@
-// ISLAND POST — Pulau Semberani at dawn: displaced island terrain,
-// Mount Damar with a lava throat, sea, lit runway, villages, forest, clouds,
-// checkpoint pads and the rally plane PK-POS "Merpati".
+// ASHLINE MEDEVAC — Pulau Semberani at dawn: displaced island terrain,
+// Mount Maya with a lava throat, sea, lit runway, villages, forest, clouds,
+// checkpoint pads and the rally plane PK-ASH "Kutilang".
 import * as THREE from 'three';
 import { SITES } from './campaign.js';
 
@@ -253,7 +253,7 @@ export function buildWorld(scene) {
   return { pads, papi, ash, lava, plume, lavaLight, rwY };
 }
 
-// PK-POS "Merpati": high-wing rally plane, racing stripes, drop ring beacon.
+// PK-ASH "Kutilang": high-wing rally plane, racing stripes, ring beacon.
 export function buildPlane() {
   const plane = new THREE.Group();
   const white = new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.45, metalness: 0.15 });

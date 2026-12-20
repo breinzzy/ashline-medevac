@@ -1,8 +1,8 @@
-// ISLAND POST — main flight loop.
-// 7 islands, 18 drops, 9 parcels, 1 seaplane. Nia Damarati races
-// PK-POS "Merpati" gate to gate around Pulau Semberani:
-// slow low pass over the green pad to parcel, touch down on Strip 09 to bank the leg.
-// Line choice at the choice and upgrade pick-1-of-3 are the decision economy.
+// ASHLINE MEDEVAC — main flight loop.
+// 5 sorties, 9 patients, 1 volcano, 37 minutes of fuel. Sari Mayaati races
+// PK-ASH "Kutilang" gate to gate around Pulau Semberani:
+// slow low pass over the green pad to patient, touch down on Strip 09 to bank the leg.
+// Line choice at the triage and refit pick-1-of-3 are the decision economy.
 import * as THREE from 'three';
 import { SITES, PATIENTS, SORTIES, FUEL_MINUTES, PILOT, FEATS, refitChoices, SET_BONUS } from './campaign.js';
 import { buildWorld, buildPlane, buildRing, terrainHeight, VOLCANO } from './world.js';
@@ -62,7 +62,7 @@ function blip(freq = 880, dur = 0.12) {
 // ---- game state ----
 const G = {};
 function resetCampaign() {
-  G.mode = 'brief'; // brief | triage | fly | logbook | upgrade | done
+  G.mode = 'brief'; // brief | triage | fly | flight recorder | refit | done
   G.sortieIdx = 0;
   G.fuelMin = FUEL_MINUTES;
   G.airframe = 100;
@@ -100,7 +100,7 @@ function startSortie(idx, first = false) {
   else G.mode = 'fly';
   placeAtStrip();
   buildRingChain();
-  G.message = `ROUTE ${s.n}: ${s.title}`;
+  G.message = `SORTIE ${s.n}: ${s.title}`;
   G.messageT = 5;
   G.radio = radioLine(idx);
   updateObjective();
@@ -132,24 +132,24 @@ function buildRingChain() {
 }
 function updateObjective() {
   const s = sortie();
-  if (G.mode === 'triage') { G.objective = 'THE CHOICE: which line? Press 1 or 2'; return; }
+  if (G.mode === 'triage') { G.objective = 'THE TRIAGE BOARD: which line? Press 1 or 2'; return; }
   if (G.phase === 'out') {
     const name = G.targetSite ? SITES[G.targetSite].name : 'the site';
     G.objective = G.ringIdx < G.rings.length
-      ? `Fly through drop ring ${G.ringIdx + 1}/${G.rings.length} toward ${name} — chase the schedule`
-      : `Slow low pass over the green pad at ${name} to parcel`;
+      ? `Fly through ring ${G.ringIdx + 1}/${G.rings.length} toward ${name} — vitals falling`
+      : `Slow low pass over the green pad at ${name} to patient`;
   } else if (G.phase === 'home') {
-    G.objective = 'Bank the route — touch down on Strip 09 in front of the crowd';
+    G.objective = 'Bank the sortie — touch down on Strip 09 in front of the crowd';
   }
 }
 function radioLine(idx) {
   return [
-    'Post office: Damar set the schedule at 2:41. Gates are lit, wind is calm. Send it, Nia.',
-    'The choice is yours. Mine line is short and rough, harbour line is long and clean.',
-    'Slope drop rings in rising wind. The volcano does not care about your schedule.',
-    'Watu Geni rooftops below the drop rings. Crowd on the beach, keep it tidy.',
+    'Triage board: Maya set the vitals at 2:41. Gates are lit, wind is calm. Send it, Sari.',
+    'The triage is yours. Mine line is short and rough, harbour line is long and clean.',
+    'Slope rings in rising wind. The volcano does not care about your vitals.',
+    'Watu Geni rooftops below the rings. Crowd on the beach, keep it tidy.',
     'Storm front over the lighthouse. Thread it or the rally ends here.',
-    'Final leg. Harbour drop rings, then the showdown landing. Bring the trophy home.',
+    'Final leg. Harbour rings, then the showdown landing. Bring the trophy home.',
   ][idx] || '';
 }
 
@@ -194,10 +194,10 @@ function choose(i) {
     // 1 = Joko critical far west first; 2 = twins close east first.
     if (i === 0) {
       G.targetSite = 'tambang'; G.triageWaited = ['ani', 'budi'];
-      G.decisions.push('Choice: took the short rough mine line first; harbour parcels waited.');
+      G.decisions.push('Triage: took the short rough mine line first; harbour patients waited.');
     } else if (i === 1) {
       G.targetSite = 'pelabuhan'; G.triageWaited = ['joko'];
-      G.decisions.push('Choice: took the long clean harbour line first; mine bonus waited.');
+      G.decisions.push('Triage: took the long clean harbour line first; mine bonus waited.');
     } else return;
     G.triageChosen = true;
     // The other site is flown as the second half of sortie 2.
@@ -206,10 +206,10 @@ function choose(i) {
   } else if (G.mode === 'refit' && G.refitOptions && G.refitOptions[i]) {
     const r = G.refitOptions[i];
     G.ownedRefits.push(r.id);
-    G.decisions.push(`Upgrade: ${r.name} (${r.rarity}, ${r.set}).`);
+    G.decisions.push(`Refit: ${r.name} (${r.rarity}, ${r.set}).`);
     if (r.id === 'tank') G.fuelMin += 6;
     if (setCount(r.set) >= 2) G.decisions.push(SET_BONUS[r.set]);
-    G.message = `UPGRADE FITTED: ${r.name.toUpperCase()}`; G.messageT = 4;
+    G.message = `REFIT FITTED: ${r.name.toUpperCase()}`; G.messageT = 4;
     startSortie(G.sortieIdx + 1);
     blip(990);
   }
@@ -281,9 +281,9 @@ function update(dt) {
   G.pos.z = THREE.MathUtils.clamp(G.pos.z, -2400, 2400);
   G.pos.y = Math.min(G.pos.y, 1500);
 
-  // Fuel: throttle + payload burn, ROUTES set saves 15%.
+  // Fuel: throttle + payload burn, SORTIES set saves 15%.
   const burn = (0.55 + G.throttle * 1.5 + payloadKg * 0.0016) * minuteScale
-    * (setCount('ROUTES') >= 2 ? 0.85 : 1);
+    * (setCount('SORTIES') >= 2 ? 0.85 : 1);
   if (!G.onGround || G.throttle > 0.1) G.fuelMin -= burn;
   if (G.fuelMin <= 0) {
     G.fuelMin = 0; G.throttle = 0;
@@ -320,13 +320,13 @@ function deliverPatients() {
     p.state = 'delivered'; G.sortieHome++;
     G.score += 400 + Math.round(p.vitals) * 6 + (setCount('HANDS') >= 2 ? 150 : 0);
   }
-  G.message = `ROUTE BANKED — STRIP 09, CROWD ON ITS FEET`;
+  G.message = `SORTIE BANKED — STRIP 09, CROWD ON ITS FEET`;
   G.messageT = 6; blip(1175, 0.25);
   // Sortie 2 has two sites: after first delivery, fly the second.
   if (sortie().triage && G.triageSecond) {
     G.targetSite = G.triageSecond; G.triageSecond = null;
     G.phase = 'out'; buildRingChain(); updateObjective();
-    G.radio = 'One more line on this leg. The schedule board remembers your choice.';
+    G.radio = 'One more line on this leg. The vitals board remembers your choice.';
     return;
   }
   finishSortie();
@@ -483,19 +483,19 @@ function drawOverlay(ti) {
     message: G.messageT > 0 ? G.message : '', radio: G.mode === 'fly' ? G.radio : '',
     score: G.score, delivered: deliveredCount(), aboard: aboardList().length,
     ringIdx: G.ringIdx, ringsTotal: G.rings.length, throttle: G.throttle,
-    schedule: G.ringIdx > 0 ? '-1.8s vs Damar' : 'Damar 2:41 to beat',
+    vitals: G.ringIdx > 0 ? 'Dewi 58, falling' : 'Maya 2:41 to beat',
   });
   if (G.mode === 'triage') {
-    drawChoice(hctx, W, H, 'THE CHOICE — ROUTE 2',
-      'Single tank, storm wall rising. The sulphur mine line is short, rough and rich in bonus. The harbour line is long, clean and safe. Both parcels decay while you fly the other.',
+    drawChoice(hctx, W, H, 'THE TRIAGE BOARD — SORTIE 2',
+      'Single tank, storm wall rising. The sulphur mine line is short, rough and rich in bonus. The harbour line is long, clean and safe. Both patients decay while you fly the other.',
       [
         { tag: 'SHORT + ROUGH · FAR WEST', name: 'Sulphur Mine line', color: '#ff5a5a',
-          desc: 'Tight drop rings over the mine, big bonus parcel, turbulence. The harbour parcel decays while you fly it.' },
+          desc: 'Tight rings over the mine, big bonus patient, turbulence. The harbour patient decays while you fly it.' },
         { tag: 'LONG + CLEAN · CLOSE EAST', name: 'Harbour line', color: '#7cffb2',
-          desc: 'Clean drop rings over the harbour, two parcels, fuel saved. The mine bonus decays fast.' },
+          desc: 'Clean rings over the harbour, two patients, fuel saved. The mine bonus decays fast.' },
       ]);
   } else if (G.mode === 'refit' && G.refitOptions) {
-    drawChoice(hctx, W, H, `UPGRADE — BEFORE ROUTE ${G.sortieIdx + 2}`,
+    drawChoice(hctx, W, H, `REFIT — BEFORE SORTIE ${G.sortieIdx + 2}`,
       `Ground crew has ${fmtFuel(G.fuelMin)} of fuel to work around. Pick 1 of 3. Owned: ${G.ownedRefits.join(', ') || 'none'}. Pair a set (EYES/LEGS/HANDS) for its bonus.`,
       G.refitOptions.map(r => ({
         tag: `${r.rarity} · ${r.set} SET`, name: r.name, desc: r.desc,
@@ -516,7 +516,7 @@ function drawOverlay(ti) {
   }
 }
 
-// ---- staged screenshot scenes (?shot=cover|triage|play|logbook) ----
+// ---- staged screenshot scenes (?shot=cover|triage|play|flight recorder) ----
 function stageShot(name) {
   document.getElementById('ov').classList.add('hide');
   if (name === 'cover') {
@@ -531,15 +531,15 @@ function stageShot(name) {
     G.roll = 0.36; G.pitch = 0.05; G.speed = 98; G.throttle = 0.85; G.vy = 3;
     buildRingChain(); G.ringIdx = 3;
     G.rings[3] = G.pos.clone().add(new THREE.Vector3(Math.sin(G.yaw) * 340, -10, Math.cos(G.yaw) * 340));
-    G.message = 'DROP RING 4/5 — LIGHTHOUSE POST, FIRST LIGHT'; G.messageT = 99;
-    G.radio = 'Watu Geni rooftops below the drop rings. Keep it tidy, Nia.';
+    G.message = 'RING 4/5 — ASH FRONT CLOSING, PAD AHEAD'; G.messageT = 99;
+    G.radio = 'Watu Geni rooftops below the rings. Keep it tidy, Sari.';
     updateObjective();
     camera.position.copy(G.pos).add(new THREE.Vector3(52, 14, 30));
   } else if (name === 'triage') {
     G.sortieIdx = 1; G.mode = 'triage'; G.fuelMin = 29.6; G.score = 1640;
     G.patients[0].state = 'delivered'; G.patients[1].state = 'delivered';
     G.pos = new THREE.Vector3(-320, 430, 640); G.yaw = -0.7; G.roll = 0.3;
-    G.speed = 88; G.throttle = 0.7; G.objective = 'THE CHOICE: which line? Press 1 or 2';
+    G.speed = 88; G.throttle = 0.7; G.objective = 'THE TRIAGE BOARD: which line? Press 1 or 2';
     camera.position.copy(G.pos).add(new THREE.Vector3(30, 16, 52));
   } else if (name === 'play') {
     // Final approach: sortie 5, BINGO fuel, PAPI + runway lights ahead.
@@ -563,9 +563,9 @@ function stageShot(name) {
       minutes: [5.4, 8.9, 6.2, 7.8, 6.1, 4.9][i], fuel: [4.8, 8.1, 5.6, 7.4, 6.8, 4.2][i],
     }));
     G.decisions = [
-      'Choice: took the short rough mine line first; harbour parcels still paid out.',
-      'Upgrade: Gate Beacon Array (RARE, EYES).',
-      'Upgrade: Storm Filter Kit (EPIC, EYES). EYES set: storm visibility penalty halved.',
+      'Triage: took the short rough mine line first; harbour patients still paid out.',
+      'Refit: Gate Beacon Array (RARE, EYES).',
+      'Refit: Storm Filter Kit (EPIC, EYES). EYES set: storm visibility penalty halved.',
     ];
     G.feats.forEach((f, i) => { f.earned = i !== 5; });
     G.pos = new THREE.Vector3(SITES.runway.x + 90, world.rwY + 8, SITES.runway.z - 60);

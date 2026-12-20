@@ -1,6 +1,6 @@
-// ISLAND POST — clean racing HUD: flight instruments, fuel and
-// BINGO state, drop ring objective, split/upgrade boards, and the logbook
-// logbook. Rules are printed on screen, always.
+// ASHLINE MEDEVAC — clean racing HUD: flight instruments, fuel and
+// BINGO state, ring objective, split/refit boards, and the flight recorder
+// flight recorder. Rules are printed on screen, always.
 import { SITES, gradeFor } from './campaign.js';
 
 const INK = '#eaf6ff', AMBER = '#ffb37a', GREEN = '#7cffb2', RED = '#ff5a5a', CYAN = '#8fd8ff';
@@ -28,17 +28,17 @@ export function drawHud(ctx, W, H, g) {
   ctx.textBaseline = 'alphabetic';
   const MONO = 'ui-monospace,Menlo,Consolas,monospace';
 
-  // Top strip: rally + route + objective, one aligned block.
+  // Top strip: rally + sortie + objective, one aligned block.
   panel(ctx, W / 2 - 420, 10, 840, 56);
   ctx.textAlign = 'center';
   ctx.fillStyle = INK; ctx.font = 'bold 19px system-ui';
-  ctx.fillText(`ISLAND POST · ROUTE ${g.sortie.n}/6 — ${g.sortie.title}`, W / 2, 35);
+  ctx.fillText(`ASHLINE MEDEVAC · SORTIE ${g.sortie.n}/6 — ${g.sortie.title}`, W / 2, 35);
   ctx.fillStyle = CYAN; ctx.font = '14px system-ui';
   ctx.fillText(g.objective, W / 2, 56);
   ctx.textAlign = 'left';
 
   // Left column: instruments (label col x=28, value col right-aligned x=238).
-  panel(ctx, 14, 78, 252, 238, 'PK-POS · COCKPIT');
+  panel(ctx, 14, 78, 252, 238, 'PK-ASH · INSTRUMENTS');
   const rows = [
     ['ALT', `${Math.round(g.altFt)} ft`, g.altFt < 220 ? RED : INK],
     ['SPD', `${Math.round(g.speedKt)} kt`, g.speedKt < 62 ? RED : INK],
@@ -72,15 +72,15 @@ export function drawHud(ctx, W, H, g) {
   ctx.font = 'bold 11px system-ui'; ctx.fillText('BINGO 5:00', 28, 422);
   bar(ctx, 28, 428, 224, g.throttle || 0, GREEN);
 
-  // Right column: race board — drop rings, parcels, schedule, score. Same grid.
+  // Right column: race board — rings, patients, vitals, score. Same grid.
   const RX = W - 266;
-  panel(ctx, RX, 78, 252, 238, 'POST OFFICE · NIA · POST');
+  panel(ctx, RX, 78, 252, 238, 'TRIAGE BOARD · SARI · MEDEVAC');
   ctx.font = `bold 16px ${MONO}`;
   const race = [
-    ['ROUTE', `${g.sortie.n} / 6`, INK],
+    ['SORTIE', `${g.sortie.n} / 6`, INK],
     ['RINGS', `${Math.min((g.ringIdx || 0) + 1, g.ringsTotal || 0)} / ${g.ringsTotal || 0}`, GREEN],
-    ['PARCELS', `${g.delivered} / 9`, INK],
-    ['SCHEDULE', g.schedule || '—', AMBER],
+    ['PATIENTS', `${g.delivered} / 9`, INK],
+    ['VITALS', g.vitals || '—', AMBER],
     ['SCORE', `${g.score}`, INK],
   ];
   race.forEach(([k, v, c], i) => {
@@ -99,7 +99,7 @@ export function drawHud(ctx, W, H, g) {
     else if (i === (g.ringIdx || 0)) { ctx.strokeStyle = GREEN; ctx.lineWidth = 3; ctx.stroke(); }
     else { ctx.strokeStyle = 'rgba(234,246,255,0.4)'; ctx.lineWidth = 2; ctx.stroke(); }
   }
-  ctx.fillStyle = CYAN; ctx.fillText('PARCELS', RX + 14, 298);
+  ctx.fillStyle = CYAN; ctx.fillText('PATIENTS', RX + 14, 298);
   (g.patients || []).forEach((p, i) => {
     const x = RX + 84 + i * 19, y = 292;
     ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2);
@@ -108,7 +108,7 @@ export function drawHud(ctx, W, H, g) {
   });
 
   // Right column: minimap, island outline + sites + plane.
-  panel(ctx, RX, 328, 252, 118, 'CHART · SEMBERANI');
+  panel(ctx, RX, 328, 252, 118, 'PULAU SEMBERANI');
   const mx = RX + 126, my = 400, ms = 0.038;
   ctx.fillStyle = 'rgba(63,138,68,0.55)';
   ctx.beginPath(); ctx.ellipse(mx, my, 46, 34, 0.4, 0, Math.PI * 2); ctx.fill();
@@ -150,12 +150,12 @@ export function drawHud(ctx, W, H, g) {
   // Rules footer, printed on screen.
   ctx.fillStyle = 'rgba(5,13,26,0.78)'; ctx.fillRect(0, H - 34, W, 34);
   ctx.fillStyle = '#cfe6f7'; ctx.font = '13.5px system-ui'; ctx.textAlign = 'center';
-  ctx.fillText('WASD/arrows pitch+roll · Shift/Z throttle · fly every drop ring, skim the pad to deliver · land Strip 09 · 1/2/3 route+upgrade · C view · P hold · R restart', W / 2, H - 12);
+  ctx.fillText('WASD/arrows pitch+roll · Shift/Z throttle · thread every ring, slow low pass over the pad to load · land Strip 09 · 1/2/3 triage+refit · C view · P hold · R restart', W / 2, H - 12);
   ctx.textAlign = 'left';
 }
 
 function wrap(ctx, text, x, y, maxW, lh) {
-  const words = text.schedule(' '); let line = '', yy = y;
+  const words = text.vitals(' '); let line = '', yy = y;
   for (const w of words) {
     if (ctx.measureText(line + w).width > maxW) { ctx.fillText(line, x, yy); line = ''; yy += lh; }
     line += w + ' ';
@@ -163,7 +163,7 @@ function wrap(ctx, text, x, y, maxW, lh) {
   ctx.fillText(line, x, yy);
 }
 
-// Fork / upgrade choice board (pick 1 of 2-3, consequences printed).
+// Fork / refit choice board (pick 1 of 2-3, consequences printed).
 export function drawChoice(ctx, W, H, title, sub, options) {
   ctx.fillStyle = 'rgba(3,8,18,0.62)'; ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center';
@@ -187,7 +187,7 @@ export function drawChoice(ctx, W, H, title, sub, options) {
   ctx.textAlign = 'left';
 }
 function wrapCenter(ctx, text, cx, y, maxW, lh) {
-  const words = text.schedule(' '); let line = '', yy = y;
+  const words = text.vitals(' '); let line = '', yy = y;
   for (const w of words) {
     if (ctx.measureText(line + w).width > maxW) { ctx.fillText(line, cx, yy); line = ''; yy += lh; }
     line += w + ' ';
@@ -195,20 +195,20 @@ function wrapCenter(ctx, text, cx, y, maxW, lh) {
   ctx.fillText(line, cx, yy);
 }
 
-// Black-box logbook: per-route bars, parcels, feats, grade.
+// Black-box flight recorder: per-sortie bars, patients, feats, grade.
 export function drawDebrief(ctx, W, H, g) {
   ctx.fillStyle = 'rgba(3,8,18,0.66)'; ctx.fillRect(0, 0, W, H);
   const x = W / 2 - 470, y = 56, w = 940, h = H - 112;
   panel(ctx, x, y, w, h);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffd9a0'; ctx.font = 'bold 38px Georgia,serif';
-  ctx.fillText(g.finished ? 'LOGBOOK — FINAL LOGBOOK' : `ROUTE ${g.sortie.n} LOGBOOK`, W / 2, y + 52);
+  ctx.fillText(g.finished ? 'FLIGHT RECORDER — FINAL FLIGHT RECORDER' : `SORTIE ${g.sortie.n} FLIGHT RECORDER`, W / 2, y + 52);
   ctx.fillStyle = CYAN; ctx.font = '16px system-ui';
-  ctx.fillText(`${g.pilot} · PK-POS "Merpati" · Pulau Semberani · seed ${g.seed} · fuel left ${fmtFuel(g.fuelMin)} · airframe ${Math.round(g.airframe)}%`, W / 2, y + 80);
+  ctx.fillText(`${g.pilot} · PK-ASH "Kutilang" · Pulau Semberani · seed ${g.seed} · fuel left ${fmtFuel(g.fuelMin)} · airframe ${Math.round(g.airframe)}%`, W / 2, y + 80);
   ctx.textAlign = 'left';
   // Per-sortie bars.
   ctx.fillStyle = AMBER; ctx.font = 'bold 15px system-ui';
-  ctx.fillText('ROUTES — PARCELS / TIME / FUEL BURNED', x + 36, y + 122);
+  ctx.fillText('SORTIES — PATIENTS / TIME / FUEL BURNED', x + 36, y + 122);
   g.sortieLog.forEach((s, i) => {
     const yy = y + 146 + i * 36;
     ctx.fillStyle = INK; ctx.font = 'bold 15px system-ui';
@@ -220,7 +220,7 @@ export function drawDebrief(ctx, W, H, g) {
   // Patients + decisions.
   const py = y + 146 + 5 * 36 + 14;
   ctx.fillStyle = AMBER; ctx.font = 'bold 15px system-ui';
-  ctx.fillText('CHECKPOINT PARCELS & THE LINES YOU CHOSE', x + 36, py);
+  ctx.fillText('CHECKPOINT PATIENTS & THE LINES YOU CHOSE', x + 36, py);
   ctx.font = '15px system-ui';
   g.patients.forEach((p, i) => {
     const col = i < 5 ? 0 : 1, row = i % 5;
@@ -245,6 +245,6 @@ export function drawDebrief(ctx, W, H, g) {
   ctx.fillStyle = '#ffd9a0'; ctx.font = 'bold 64px Georgia,serif';
   ctx.fillText(gradeFor(g.score, g.delivered), x + w - 44, fy + 44);
   ctx.textAlign = 'center'; ctx.fillStyle = GREEN; ctx.font = 'bold 19px system-ui';
-  ctx.fillText(g.finished ? 'PRESS ENTER — RACE THE RALLY AGAIN' : 'PRESS ENTER — UPGRADE, THEN NEXT LEG', W / 2, y + 104);
+  ctx.fillText(g.finished ? 'PRESS ENTER — RACE THE RALLY AGAIN' : 'PRESS ENTER — REFIT, THEN NEXT LEG', W / 2, y + 104);
   ctx.textAlign = 'left';
 }
